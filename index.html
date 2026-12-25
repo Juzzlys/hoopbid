@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HoopBid — Basketbol Müzayedesi (1960–2026)</title>
+    <title>NBA Draft Arena 2026 — Online Müzayede & Draft</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
@@ -55,7 +55,7 @@
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-lg shadow">🏀</div>
                 <div>
-                    <div class="text-sm sm:text-base font-black tracking-tight text-white">HOOPBID <span class="text-amber-400">1960–2026</span></div>
+                    <div class="text-sm sm:text-base font-black tracking-tight text-white">NBA DRAFT ARENA <span class="text-amber-400">2026</span></div>
                     <div class="text-[11px] text-slate-400">Müzayede • Taktik • 1v1 Online Oda & Sohbet</div>
                 </div>
             </div>
@@ -65,9 +65,26 @@
                 <button type="button" data-tab="tactics" onclick="switchTab('tactics')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Taktik</button>
                 <button type="button" data-tab="rosters" onclick="switchTab('rosters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kadrolar</button>
                 <button type="button" data-tab="league" onclick="switchTab('league')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Canlı Lig</button>
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700" title="Ses Efektleri">🔊</button>
             </nav>
         </div>
     </header>
+
+    <!-- NBA Draft Seçim Banner'ı -->
+    <div id="draft-banner" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4" onclick="closeDraftBanner()">
+        <div class="w-full max-w-md rounded-2xl bg-gradient-to-b from-slate-900 to-slate-950 border-2 border-amber-400 p-6 text-center shadow-2xl space-y-3" onclick="event.stopPropagation()">
+            <div class="inline-block px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black tracking-widest uppercase" id="draft-banner-pick">WITH THE #1 PICK</div>
+            <div class="text-xs font-bold text-sky-300" id="draft-banner-team">Koç selects...</div>
+            <img id="draft-banner-img" src="" alt="Draft Pick" onerror="handlePlayerImgError(this)" class="w-32 h-32 mx-auto rounded-2xl object-cover bg-slate-950 border border-amber-400/50 shadow-lg">
+            <div class="text-2xl font-black text-white" id="draft-banner-name">Victor Wembanyama</div>
+            <div class="flex items-center justify-center gap-2 text-xs font-bold">
+                <span id="draft-banner-pos" class="px-2 py-0.5 rounded bg-slate-800 text-amber-400">C</span>
+                <span id="draft-banner-ovr" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OVR 95</span>
+                <span id="draft-banner-paid" class="px-2 py-0.5 rounded bg-amber-400/15 text-amber-300">$35M</span>
+            </div>
+            <button type="button" onclick="closeDraftBanner()" class="mt-2 px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Devam Et</button>
+        </div>
+    </div>
 
     <!-- Ana İçerik -->
     <main class="max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
@@ -90,17 +107,46 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Oyun Modu</label>
-                        <select id="mode-select" onchange="changeGameMode()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                            <option value="1v1" selected>1v1 (Botsuz)</option>
-                            <option value="4p_ai">4 Kişilik (AI Botlu)</option>
-                        </select>
+                <!-- Görünür Oyun Modu Kartları -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-xs font-semibold text-slate-400">Oyun Modu Seç</label>
+                        <span id="lobby-pool-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400/15 text-amber-300 border border-amber-400/30">Havuzda 40 Oyuncu</span>
                     </div>
+                    <select id="mode-select" onchange="changeGameMode()" class="hidden">
+                        <option value="1v1" selected>1v1 (Botsuz)</option>
+                        <option value="4p_ai">4 Kişilik (AI Botlu)</option>
+                        <option value="draft_2026">NBA 2026 Draft</option>
+                        <option value="blitz">Hızlı Blitz (10 sn)</option>
+                    </select>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <button type="button" data-mode="1v1" onclick="selectModeCard('1v1')" class="mode-card p-3 rounded-xl bg-slate-950 border border-amber-400 text-left transition-all">
+                            <div class="text-base">⚔️</div>
+                            <div class="text-xs font-black text-amber-400 mt-1">1v1 (Botsuz)</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Arkadaşınla bire bir</div>
+                        </button>
+                        <button type="button" data-mode="4p_ai" onclick="selectModeCard('4p_ai')" class="mode-card p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 text-left transition-all">
+                            <div class="text-base">🤖</div>
+                            <div class="text-xs font-black text-white mt-1">4 Kişilik AI</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">3 efsane koça karşı</div>
+                        </button>
+                        <button type="button" data-mode="draft_2026" onclick="selectModeCard('draft_2026')" class="mode-card p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 text-left transition-all">
+                            <div class="text-base">🌟</div>
+                            <div class="text-xs font-black text-white mt-1">NBA 2026 Draft</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">Genç yıldızlar havuzu</div>
+                        </button>
+                        <button type="button" data-mode="blitz" onclick="selectModeCard('blitz')" class="mode-card p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 text-left transition-all">
+                            <div class="text-base">⚡</div>
+                            <div class="text-xs font-black text-white mt-1">Hızlı Blitz</div>
+                            <div class="text-[10px] text-slate-400 mt-0.5">10 sn seri teklif</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
-                        <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                        <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                             <option value="court_1" selected>🏀 NBA Arena Sahası</option>
                             <option value="court_2">🏟️ Kapalı Parke Saha</option>
                             <option value="court_3">🌃 Sokak Basketbol Sahası</option>
@@ -110,21 +156,22 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-400 mb-1">Havuz</label>
-                        <select id="pool-select" onchange="updatePoolCount()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                            <option value="all">Tüm Dönemler (1960–2026)</option>
-                            <option value="eu_tr">Avrupa & Türk Yıldızları</option>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Oyuncu Havuzu</label>
+                        <select id="pool-select" onchange="updatePoolCount()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <option value="all">Tüm Dönemler (All-Time)</option>
+                            <option value="draft26">2025–26 & Draft Yıldızları</option>
                             <option value="modern">2010–2026 Modern</option>
                             <option value="legends">60s–90s Efsaneler</option>
+                            <option value="eu_tr">Avrupa & Türk Yıldızları</option>
                         </select>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Bütçe ($M)</label>
-                        <input id="budget-input" type="number" value="300" min="100" max="1000" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                        <input id="budget-input" type="number" value="180" min="100" max="500" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Lot Süresi (sn)</label>
-                        <input id="timer-input" type="number" value="20" min="10" max="60" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                        <input id="timer-input" type="number" value="20" min="10" max="60" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                     </div>
                 </div>
 
@@ -165,90 +212,36 @@
                     </div>
                     <div id="room-players-list" class="flex flex-wrap gap-2"></div>
                 </div>
-
-                <!-- Özel Oyuncu Ekleme Paneli -->
-                <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-sm font-extrabold text-amber-400">Havuz'a Özel Oyuncu Ekle</h3>
-                        <span id="custom-pool-count" class="text-[11px] font-bold text-slate-400">0 Özel Oyuncu</span>
-                    </div>
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-                        <!-- Sol Taraf: Hızlı NBA ID Rehberi -->
-                        <div class="lg:col-span-5 rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-extrabold text-sky-300">Hazır NBA ID Listesi</span>
-                                <input id="nba-ref-search" type="text" oninput="renderNbaIdReference()" placeholder="Oyuncu ara..." class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white w-28">
-                            </div>
-                            <div id="nba-id-reference-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
-                        </div>
-                        <!-- Sağ Taraf: Form + Eklenen Özel Oyuncular -->
-                        <div class="lg:col-span-7 space-y-3">
-                            <form onsubmit="addCustomPlayer(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 content-start">
-                                <input id="custom-p-name" type="text" maxlength="28" placeholder="Oyuncu Adı" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <select id="custom-p-pos" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                    <option value="PG">PG</option>
-                                    <option value="SG">SG</option>
-                                    <option value="SF">SF</option>
-                                    <option value="PF">PF</option>
-                                    <option value="C">C</option>
-                                </select>
-                                <input id="custom-p-team" type="text" maxlength="22" placeholder="Takım" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <input id="custom-p-num" type="number" min="0" max="99" value="7" placeholder="#" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <button type="submit" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Ekle</button>
-                                <input id="custom-p-nbaid" type="number" min="1" placeholder="NBA ID (opsiyonel)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <input id="custom-p-ovr" type="number" min="70" max="99" value="90" placeholder="OVR" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <select id="custom-p-pool" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                    <option value="modern">2010–2026 Modern</option>
-                                    <option value="eu_tr">Avrupa & Türk Yıldızları</option>
-                                    <option value="legends">60s–90s Efsaneler</option>
-                                </select>
-                                <input id="custom-p-color" type="color" value="#f59e0b" class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 p-1 cursor-pointer">
-                            </form>
-
-                            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
-                                <div class="flex items-center justify-between text-[11px]">
-                                    <span class="font-extrabold text-amber-300">Eklenen Özel Oyuncular (Müzayede Havuzunda)</span>
-                                    <span class="text-slate-500">Silmek için tıkla</span>
-                                </div>
-                                <div id="custom-players-list" class="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-                                    <span class="text-[11px] text-slate-500">Henüz özel oyuncu eklenmedi.</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </section>
 
             <!-- MÜZAYEDE -->
-            <section id="tab-auction" class="tab-section hidden space-y-5">
+            <section id="tab-auction" class="tab-section hidden space-y-4">
                 <div class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
-                    <div class="flex items-center justify-between text-xs font-bold text-slate-400">
-                        <span id="lot-counter">Lot 1 / 24</span>
+                    <div class="flex items-center justify-between text-xs font-bold">
+                        <span id="lot-counter" class="text-slate-300">Lot 1 / 24</span>
                         <span id="lot-timer-text" class="text-amber-400 font-black">20 sn</span>
                     </div>
-                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-                        <div id="lot-timer-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:100%"></div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-slate-800">
+                        <div id="lot-timer-bar" class="h-full bg-amber-400 transition-all duration-300" style="width: 100%"></div>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
-                        <div class="md:col-span-4 flex justify-center">
-                            <img id="lot-img" src="" alt="Oyuncu" onerror="handlePlayerImgError(this)" class="w-40 h-40 rounded-2xl object-cover bg-slate-950 border border-slate-700 shadow-lg">
-                        </div>
-                        <div class="md:col-span-8 space-y-2">
-                            <div class="flex items-center gap-2">
-                                <span id="lot-pos" class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 text-xs font-black">SG</span>
-                                <span id="lot-era" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">1990s</span>
+                    <div class="flex flex-col sm:flex-row items-center gap-5 pt-2">
+                        <img id="lot-img" src="" alt="Oyuncu" onerror="handlePlayerImgError(this)" class="w-36 h-36 rounded-2xl object-cover bg-slate-950 border border-slate-700 shrink-0 shadow-lg">
+                        <div class="flex-1 text-center sm:text-left space-y-2">
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                                <span id="lot-pos" class="px-2.5 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">SG</span>
+                                <span id="lot-era" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-200 font-bold text-xs">1990s</span>
+                                <span id="lot-ovr" class="px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-black text-xs">OVR ?</span>
                             </div>
-                            <h3 id="lot-name" class="text-2xl font-black text-white">Michael Jordan</h3>
-                            <p id="lot-meta" class="text-xs text-slate-400">Bulls • #23</p>
-                            <div class="pt-2 flex flex-wrap items-baseline gap-4">
+                            <div id="lot-name" class="text-2xl sm:text-3xl font-black text-white">Michael Jordan</div>
+                            <div id="lot-meta" class="text-xs text-slate-400">Chicago Bulls • #23</div>
+                            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-6 pt-2">
                                 <div>
                                     <div class="text-[11px] text-slate-400">Güncel Teklif</div>
-                                    <div id="lot-bid" class="text-3xl font-black text-emerald-400">$10M</div>
+                                    <div id="lot-bid" class="text-2xl font-black text-emerald-400">$10M</div>
                                 </div>
                                 <div>
                                     <div class="text-[11px] text-slate-400">Lider</div>
-                                    <div id="lot-leader" class="text-sm font-extrabold text-amber-300">Başlangıç</div>
+                                    <div id="lot-leader" class="text-sm font-extrabold text-amber-400">Başlangıç</div>
                                 </div>
                             </div>
                         </div>
@@ -258,7 +251,9 @@
                         <button type="button" onclick="placeBid(1)" class="bid-btn px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">+$1M Teklif</button>
                         <button type="button" onclick="placeBid(5)" class="bid-btn px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">+$5M Teklif</button>
                         <button type="button" onclick="placeBid(15)" class="bid-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">+$15M Teklif</button>
-                        <button type="button" onclick="passLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lotu Geç</button>
+                        <button type="button" onclick="placeAllInBid()" class="bid-btn px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs shadow">ALL-IN</button>
+                        <button type="button" id="pass-bid-btn" onclick="passMyTurn()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">Pas Geç</button>
+                        <button type="button" onclick="passLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">Lotu Geç (Kurucu)</button>
                     </div>
                 </div>
 
@@ -266,8 +261,11 @@
 
                 <div class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-4 space-y-2">
                     <div class="flex items-center justify-between text-xs font-extrabold">
-                        <span class="text-white">Kadrom</span>
-                        <span id="my-roster-count" class="text-amber-400">0 / 7</span>
+                        <span id="inspected-roster-title" class="text-white">Kadrom</span>
+                        <div class="flex items-center gap-2">
+                            <span id="inspected-roster-ovr" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-black">OVR —</span>
+                            <span id="my-roster-count" class="text-amber-400">0 / 7</span>
+                        </div>
                     </div>
                     <div id="my-roster-slots" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
                 </div>
@@ -347,30 +345,46 @@
 
     <script>
         const PLAYER_POOL = [
-            { id: "p1", nbaId: 893, name: "Michael Jordan", pos: "SG", era: "1990s", team: "Bulls", num: 23, ovr: 99, color: "#dc2626", pool: "legends" },
-            { id: "p2", nbaId: 2544, name: "LeBron James", pos: "SF", era: "2010s", team: "Lakers", num: 23, ovr: 98, color: "#7e22ce", pool: "modern" },
-            { id: "p3", nbaId: 201939, name: "Stephen Curry", pos: "PG", era: "2010s", team: "Warriors", num: 30, ovr: 97, color: "#2563eb", pool: "modern" },
-            { id: "p4", nbaId: 203999, name: "Nikola Jokic", pos: "C", era: "2020s", team: "Nuggets", num: 15, ovr: 98, color: "#eab308", pool: "modern" },
-            { id: "p5", nbaId: 1629029, name: "Luka Doncic", pos: "PG", era: "2020s", team: "Mavericks", num: 77, ovr: 96, color: "#0284c7", pool: "modern" },
-            { id: "p6", nbaId: 203507, name: "Giannis Antetokounmpo", pos: "PF", era: "2020s", team: "Bucks", num: 34, ovr: 97, color: "#15803d", pool: "modern" },
-            { id: "p7", nbaId: 977, name: "Kobe Bryant", pos: "SG", era: "2000s", team: "Lakers", num: 24, ovr: 97, color: "#9333ea", pool: "legends" },
-            { id: "p8", nbaId: 1449, name: "Larry Bird", pos: "SF", era: "1980s", team: "Celtics", num: 33, ovr: 96, color: "#16a34a", pool: "legends" },
-            { id: "p9", nbaId: 77142, name: "Magic Johnson", pos: "PG", era: "1980s", team: "Lakers", num: 32, ovr: 96, color: "#7c3aed", pool: "legends" },
-            { id: "p10", nbaId: 1495, name: "Tim Duncan", pos: "PF", era: "2000s", team: "Spurs", num: 21, ovr: 96, color: "#475569", pool: "legends" },
-            { id: "p11", nbaId: 165, name: "Hakeem Olajuwon", pos: "C", era: "1990s", team: "Rockets", num: 34, ovr: 96, color: "#b91c1c", pool: "legends" },
-            { id: "p12", nbaId: 406, name: "Shaquille O'Neal", pos: "C", era: "2000s", team: "Lakers", num: 34, ovr: 97, color: "#6d28d9", pool: "legends" },
-            { id: "p13", nbaId: 201142, name: "Kevin Durant", pos: "SF", era: "2010s", team: "Suns", num: 35, ovr: 96, color: "#ea580c", pool: "modern" },
-            { id: "p14", nbaId: 203992, name: "Bogdan Bogdanovic", pos: "SG", era: "2023-24", team: "Fenerbahçe / Hawks", num: 13, ovr: 86, color: "#eab308", pool: "eu_tr" },
-            { id: "p15", nbaId: 1630578, name: "Alperen Sengun", pos: "C", era: "2024-25", team: "Rockets", num: 28, ovr: 90, color: "#dc2626", pool: "eu_tr" },
-            { id: "p16", nbaId: 2045, name: "Hedo Turkoglu", pos: "SF", era: "2000s", team: "Magic", num: 15, ovr: 88, color: "#2563eb", pool: "eu_tr" },
-            { id: "p17", nbaId: 2562, name: "Mehmet Okur", pos: "C", era: "2000s", team: "Jazz", num: 13, ovr: 87, color: "#0f766e", pool: "eu_tr" },
-            { id: "p18", nbaId: 1717, name: "Dirk Nowitzki", pos: "PF", era: "2010s", team: "Mavericks", num: 41, ovr: 95, color: "#1d4ed8", pool: "eu_tr" },
-            { id: "p19", nbaId: 1641705, name: "Victor Wembanyama", pos: "C", era: "2025-26", team: "Spurs", num: 1, ovr: 95, color: "#334155", pool: "modern" },
-            { id: "p20", nbaId: 1628983, name: "Shai Gilgeous-Alexander", pos: "PG", era: "2025-26", team: "Thunder", num: 2, ovr: 96, color: "#0369a1", pool: "modern" },
-            { id: "p21", nbaId: 1628369, name: "Jayson Tatum", pos: "SF", era: "2024-25", team: "Celtics", num: 0, ovr: 95, color: "#15803d", pool: "modern" },
-            { id: "p22", nbaId: 1630162, name: "Anthony Edwards", pos: "SG", era: "2025-26", team: "Timberwolves", num: 5, ovr: 94, color: "#1e3a8a", pool: "modern" },
-            { id: "p23", nbaId: 78049, name: "Bill Russell", pos: "C", era: "1960s", team: "Celtics", num: 6, ovr: 97, color: "#047857", pool: "legends" },
-            { id: "p24", nbaId: 76375, name: "Wilt Chamberlain", pos: "C", era: "1960s", team: "Warriors", num: 13, ovr: 97, color: "#ca8a04", pool: "legends" }
+            { id: "p1", nbaId: 893, name: "Michael Jordan", pos: "SG", era: "1990s", team: "Chicago Bulls", num: 23, ovr: 99, color: "#dc2626", pool: "legends" },
+            { id: "p2", nbaId: 2544, name: "LeBron James", pos: "SF", era: "2010s", team: "Los Angeles Lakers", num: 23, ovr: 98, color: "#7e22ce", pool: "modern" },
+            { id: "p3", nbaId: 201939, name: "Stephen Curry", pos: "PG", era: "2010s", team: "Golden State Warriors", num: 30, ovr: 97, color: "#2563eb", pool: "modern" },
+            { id: "p4", nbaId: 203999, name: "Nikola Jokic", pos: "C", era: "2020s", team: "Denver Nuggets", num: 15, ovr: 98, color: "#eab308", pool: "modern" },
+            { id: "p5", nbaId: 1629029, name: "Luka Doncic", pos: "PG", era: "2020s", team: "Los Angeles Lakers", num: 77, ovr: 96, color: "#7e22ce", pool: "modern" },
+            { id: "p6", nbaId: 203507, name: "Giannis Antetokounmpo", pos: "PF", era: "2020s", team: "Milwaukee Bucks", num: 34, ovr: 97, color: "#15803d", pool: "modern" },
+            { id: "p7", nbaId: 977, name: "Kobe Bryant", pos: "SG", era: "2000s", team: "Los Angeles Lakers", num: 24, ovr: 97, color: "#9333ea", pool: "legends" },
+            { id: "p8", nbaId: 1449, name: "Larry Bird", pos: "SF", era: "1980s", team: "Boston Celtics", num: 33, ovr: 96, color: "#16a34a", pool: "legends" },
+            { id: "p9", nbaId: 77142, name: "Magic Johnson", pos: "PG", era: "1980s", team: "Los Angeles Lakers", num: 32, ovr: 96, color: "#7c3aed", pool: "legends" },
+            { id: "p10", nbaId: 1495, name: "Tim Duncan", pos: "PF", era: "2000s", team: "San Antonio Spurs", num: 21, ovr: 96, color: "#475569", pool: "legends" },
+            { id: "p11", nbaId: 165, name: "Hakeem Olajuwon", pos: "C", era: "1990s", team: "Houston Rockets", num: 34, ovr: 96, color: "#b91c1c", pool: "legends" },
+            { id: "p12", nbaId: 406, name: "Shaquille O'Neal", pos: "C", era: "2000s", team: "Los Angeles Lakers", num: 34, ovr: 97, color: "#6d28d9", pool: "legends" },
+            { id: "p13", nbaId: 201142, name: "Kevin Durant", pos: "SF", era: "2010s", team: "Phoenix Suns", num: 35, ovr: 96, color: "#ea580c", pool: "modern" },
+            { id: "p14", nbaId: 203992, name: "Bogdan Bogdanovic", pos: "SG", era: "2024-25", team: "LA Clippers", num: 13, ovr: 86, color: "#dc2626", pool: "eu_tr" },
+            { id: "p15", nbaId: 1630578, name: "Alperen Sengun", pos: "C", era: "2024-25", team: "Houston Rockets", num: 28, ovr: 90, color: "#dc2626", pool: "eu_tr" },
+            { id: "p16", nbaId: 2045, name: "Hedo Turkoglu", pos: "SF", era: "2000s", team: "Orlando Magic", num: 15, ovr: 88, color: "#2563eb", pool: "eu_tr" },
+            { id: "p17", nbaId: 2562, name: "Mehmet Okur", pos: "C", era: "2000s", team: "Utah Jazz", num: 13, ovr: 87, color: "#0f766e", pool: "eu_tr" },
+            { id: "p18", nbaId: 1717, name: "Dirk Nowitzki", pos: "PF", era: "2010s", team: "Dallas Mavericks", num: 41, ovr: 95, color: "#1d4ed8", pool: "eu_tr" },
+            { id: "p19", nbaId: 1641705, name: "Victor Wembanyama", pos: "C", era: "2025-26", team: "San Antonio Spurs", num: 1, ovr: 95, color: "#334155", pool: "modern" },
+            { id: "p20", nbaId: 1628983, name: "Shai Gilgeous-Alexander", pos: "PG", era: "2025-26", team: "Oklahoma City Thunder", num: 2, ovr: 96, color: "#0369a1", pool: "modern" },
+            { id: "p21", nbaId: 1628369, name: "Jayson Tatum", pos: "SF", era: "2024-25", team: "Boston Celtics", num: 0, ovr: 95, color: "#15803d", pool: "modern" },
+            { id: "p22", nbaId: 1630162, name: "Anthony Edwards", pos: "SG", era: "2025-26", team: "Minnesota Timberwolves", num: 5, ovr: 94, color: "#1e3a8a", pool: "modern" },
+            { id: "p23", nbaId: 78049, name: "Bill Russell", pos: "C", era: "1960s", team: "Boston Celtics", num: 6, ovr: 97, color: "#047857", pool: "legends" },
+            { id: "p24", nbaId: 76375, name: "Wilt Chamberlain", pos: "C", era: "1960s", team: "Golden State Warriors", num: 13, ovr: 97, color: "#ca8a04", pool: "legends" },
+            { id: "p25", nbaId: 1626164, name: "Devin Booker", pos: "SG", era: "2025-26", team: "Phoenix Suns", num: 1, ovr: 92, color: "#ea580c", pool: "modern" },
+            { id: "p26", nbaId: 1628973, name: "Jalen Brunson", pos: "PG", era: "2025-26", team: "New York Knicks", num: 11, ovr: 93, color: "#2563eb", pool: "modern" },
+            { id: "p27", nbaId: 1628378, name: "Donovan Mitchell", pos: "SG", era: "2025-26", team: "Cleveland Cavaliers", num: 45, ovr: 92, color: "#9f1239", pool: "modern" },
+            { id: "p28", nbaId: 1629630, name: "Ja Morant", pos: "PG", era: "2025-26", team: "Memphis Grizzlies", num: 12, ovr: 91, color: "#3b82f6", pool: "modern" },
+            { id: "p29", nbaId: 203076, name: "Anthony Davis", pos: "PF", era: "2025-26", team: "Dallas Mavericks", num: 3, ovr: 93, color: "#1d4ed8", pool: "modern" },
+            { id: "p30", nbaId: 1627759, name: "Jaylen Brown", pos: "SG", era: "2025-26", team: "Boston Celtics", num: 7, ovr: 92, color: "#15803d", pool: "modern" },
+            { id: "p31", nbaId: 1630169, name: "Tyrese Haliburton", pos: "PG", era: "2025-26", team: "Indiana Pacers", num: 0, ovr: 90, color: "#eab308", pool: "draft26" },
+            { id: "p32", nbaId: 1631094, name: "Paolo Banchero", pos: "PF", era: "2025-26", team: "Orlando Magic", num: 5, ovr: 91, color: "#2563eb", pool: "draft26" },
+            { id: "p33", nbaId: 1631096, name: "Chet Holmgren", pos: "C", era: "2025-26", team: "Oklahoma City Thunder", num: 7, ovr: 90, color: "#0369a1", pool: "draft26" },
+            { id: "p34", nbaId: 1631114, name: "Jalen Williams", pos: "SF", era: "2025-26", team: "Oklahoma City Thunder", num: 8, ovr: 89, color: "#0284c7", pool: "draft26" },
+            { id: "p35", nbaId: 1641706, name: "Brandon Miller", pos: "SF", era: "2025-26", team: "Charlotte Hornets", num: 24, ovr: 86, color: "#0891b2", pool: "draft26" },
+            { id: "p36", nbaId: 1630596, name: "Evan Mobley", pos: "PF", era: "2025-26", team: "Cleveland Cavaliers", num: 4, ovr: 89, color: "#881337", pool: "draft26" },
+            { id: "p37", nbaId: 1630567, name: "Scottie Barnes", pos: "SF", era: "2025-26", team: "Toronto Raptors", num: 4, ovr: 88, color: "#dc2626", pool: "draft26" },
+            { id: "p38", nbaId: 1630532, name: "Franz Wagner", pos: "SF", era: "2025-26", team: "Orlando Magic", num: 22, ovr: 88, color: "#1d4ed8", pool: "eu_tr" },
+            { id: "p39", nbaId: 1627734, name: "Domantas Sabonis", pos: "C", era: "2025-26", team: "Sacramento Kings", num: 11, ovr: 89, color: "#7e22ce", pool: "eu_tr" },
+            { id: "p40", nbaId: 1628374, name: "Lauri Markkanen", pos: "PF", era: "2025-26", team: "Utah Jazz", num: 23, ovr: 88, color: "#0f766e", pool: "eu_tr" }
         ];
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
@@ -388,6 +402,7 @@
             myId: "local-host",
             myName: "",
             myIcon: "🏀",
+            inspectedManagerId: null,
             bgTheme: "court_1",
             customPlayers: [],
             tactic: "pace",
@@ -397,6 +412,7 @@
             lotIdx: 0,
             currentBid: 10,
             highBidderId: null,
+            passedIds: [],
             managers: [],
             chat: [],
             chatTimestamps: [],
@@ -413,52 +429,124 @@
             timerSec: 20,
             timerLeft: 20,
             timerHandle: null,
-            aiHandle: null
+            aiHandle: null,
+            soundEnabled: true,
+            draftPickNo: 0
         };
-        function setTactic(tactic) {
-            state.tactic = tactic;
-            document.querySelectorAll(".tactic-btn").forEach(btn => {
-                const active = btn.dataset.tactic === tactic;
-                btn.classList.toggle("border-amber-400", active);
-                btn.classList.toggle("border-slate-800", !active);
-                const title = btn.querySelector(".tactic-title");
-                if (title) {
-                    title.classList.toggle("text-amber-400", active);
-                    title.classList.toggle("text-white", !active);
-                }
-            });
-            const labels = {
-                pace: "Run & Gun",
-                paint: "Boyalı Alan",
-                balanced: "Dengeli",
-                defense: "Kilit Savunma",
-                iso: "Yıldız İzolasyonu",
-                three: "3'lük Yağmuru"
-            };
-            showToast("Taktik güncellendi: " + (labels[tactic] || tactic.toUpperCase()));
+
+        // Web Audio API ile harici dosya olmadan ses efektleri
+        let audioCtx = null;
+        function ensureAudioCtx() {
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === "suspended") {
+                try { audioCtx.resume(); } catch (e) {}
+            }
+            return audioCtx;
         }
 
-        function changeBackgroundTheme() {
-            const theme = document.getElementById("bg-select")?.value || "court_1";
-            state.bgTheme = theme;
-            const customPanel = document.getElementById("custom-bg-panel");
-            if (customPanel) customPanel.classList.toggle("hidden", theme !== "custom_bg");
-            if (theme === "custom_bg") return;
-            const layer = document.getElementById("motion-bg-layer");
-            if (!layer) return;
-            const entry = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
-            layer.classList.toggle("bg-animated", Boolean(entry.animated));
-            layer.style.backgroundImage = `url("${entry.url}")`;
+        function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
+            if (!state.soundEnabled) return;
+            const ctx = ensureAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+                gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + delay);
+                osc.stop(ctx.currentTime + delay + duration);
+            } catch (e) {}
         }
+
+        function playBidSound() {
+            playTone(520, 0.08, "triangle", 0.09, 0);
+            playTone(780, 0.1, "triangle", 0.07, 0.06);
+        }
+
+        function playTickSound() {
+            playTone(880, 0.06, "sine", 0.05, 0);
+        }
+
+        function playDraftChime() {
+            playTone(523.25, 0.18, "triangle", 0.09, 0);
+            playTone(659.25, 0.18, "triangle", 0.09, 0.12);
+            playTone(783.99, 0.28, "triangle", 0.1, 0.24);
+            playTone(1046.5, 0.45, "sine", 0.11, 0.36);
+        }
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById("sound-toggle-btn");
+            if (btn) btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+            showToast(state.soundEnabled ? "Ses efektleri açıldı." : "Ses efektleri kapatıldı.");
+        }
+        window.toggleSound = toggleSound;
+
+        function showDraftBanner(winner, player, paid, pickNo) {
+            const banner = document.getElementById("draft-banner");
+            if (!banner || !player) return;
+            document.getElementById("draft-banner-pick").textContent = `WITH THE #${pickNo} PICK`;
+            document.getElementById("draft-banner-team").textContent = `${winner ? (winner.icon + " " + winner.name) : "Draft"} selects...`;
+            const img = document.getElementById("draft-banner-img");
+            if (img) {
+                img.dataset.fallbackApplied = "0";
+                img.dataset.playerName = player.name;
+                img.dataset.playerColor = player.color;
+                img.dataset.playerNum = String(player.num || 0);
+                img.src = getPlayerPhotoUrl(player);
+            }
+            document.getElementById("draft-banner-name").textContent = player.name;
+            document.getElementById("draft-banner-pos").textContent = `${player.pos} • ${player.team}`;
+            document.getElementById("draft-banner-ovr").textContent = `OVR ${player.ovr || 85}`;
+            document.getElementById("draft-banner-paid").textContent = `$${paid}M`;
+            banner.classList.remove("hidden");
+            clearTimeout(window.__draftBannerTimer);
+            window.__draftBannerTimer = setTimeout(closeDraftBanner, 3800);
+        }
+
+        function closeDraftBanner() {
+            const banner = document.getElementById("draft-banner");
+            if (banner) banner.classList.add("hidden");
+        }
+        window.closeDraftBanner = closeDraftBanner;
+
+        function changeBackgroundTheme() {
+            const sel = document.getElementById("bg-select");
+            const theme = sel ? sel.value : (state.bgTheme || "court_1");
+            state.bgTheme = theme;
+            const layer = document.getElementById("motion-bg-layer");
+            const panel = document.getElementById("custom-bg-panel");
+            if (panel) panel.classList.toggle("hidden", theme !== "custom_bg");
+            if (!layer) return;
+
+            if (theme === "custom_bg") {
+                const anim = document.getElementById("custom-bg-anim")?.checked;
+                layer.classList.toggle("bg-animated", !!anim);
+                return;
+            }
+            const photo = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
+            if (photo && photo.url) {
+                layer.style.backgroundImage = `url('${photo.url}')`;
+                layer.classList.toggle("bg-animated", !!photo.animated);
+            }
+        }
+        window.changeBackgroundTheme = changeBackgroundTheme;
 
         function applyCustomBgUrl() {
             const url = (document.getElementById("custom-bg-url")?.value || "").trim();
-            if (!url) return showToast("Önce bir görsel veya GIF linki yapıştır.");
+            if (!url) return showToast("Lütfen geçerli bir görsel linki gir.");
             const layer = document.getElementById("motion-bg-layer");
-            if (!layer) return;
-            layer.style.backgroundImage = `url("${url}")`;
-            showToast("Özel arka plan uygulandı!");
+            if (layer) layer.style.backgroundImage = `url('${url}')`;
+            showToast("Özel arka plan uygulandı.");
         }
+        window.applyCustomBgUrl = applyCustomBgUrl;
 
         function applyCustomBgFile(event) {
             const file = event.target.files?.[0];
@@ -467,46 +555,20 @@
             reader.onload = e => {
                 const layer = document.getElementById("motion-bg-layer");
                 if (layer && e.target?.result) {
-                    layer.style.backgroundImage = `url("${e.target.result}")`;
-                    showToast("Dosyadan arka plan yüklendi!");
+                    layer.style.backgroundImage = `url('${e.target.result}')`;
+                    showToast("Özel arka plan yüklendi.");
                 }
             };
             reader.readAsDataURL(file);
         }
+        window.applyCustomBgFile = applyCustomBgFile;
 
         function toggleCustomBgAnim() {
             const layer = document.getElementById("motion-bg-layer");
-            const isAnim = Boolean(document.getElementById("custom-bg-anim")?.checked);
-            if (layer) layer.classList.toggle("bg-animated", isAnim);
+            const anim = document.getElementById("custom-bg-anim")?.checked;
+            if (layer) layer.classList.toggle("bg-animated", !!anim);
         }
-
-        function getCombinedPool() {
-            return [...PLAYER_POOL, ...(state.customPlayers || [])];
-        }
-
-        function addCustomPlayer(e) {
-            e.preventDefault();
-            const name = (document.getElementById("custom-p-name")?.value || "").replace(/\s+/g, " ").trim();
-            if (name.length < 2) return showToast("Oyuncu adı en az 2 karakter olmalı.");
-            const pos = document.getElementById("custom-p-pos")?.value || "SG";
-            const team = (document.getElementById("custom-p-team")?.value || "Özel Takım").trim() || "Özel Takım";
-            const num = Math.max(0, Math.min(99, Number(document.getElementById("custom-p-num")?.value) || 0));
-            const nbaIdRaw = Number(document.getElementById("custom-p-nbaid")?.value);
-            const nbaId = nbaIdRaw > 0 ? nbaIdRaw : null;
-            const ovr = Math.max(70, Math.min(99, Number(document.getElementById("custom-p-ovr")?.value) || 90));
-            const pool = document.getElementById("custom-p-pool")?.value || "modern";
-            const color = document.getElementById("custom-p-color")?.value || "#f59e0b";
-
-            state.customPlayers.unshift({
-                id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                nbaId, name, pos, era: "Özel", team, num, ovr, color, pool
-            });
-            document.getElementById("custom-p-name").value = "";
-            document.getElementById("custom-p-nbaid").value = "";
-            renderCustomPlayersList();
-            updatePoolCount();
-            showToast(`${name} havuza eklendi!`);
-        }
+        window.toggleCustomBgAnim = toggleCustomBgAnim;
 
         function removeCustomPlayer(playerId) {
             state.customPlayers = (state.customPlayers || []).filter(p => p.id !== playerId);
@@ -518,49 +580,75 @@
 
         function renderCustomPlayersList() {
             const wrap = document.getElementById("custom-players-list");
-            if (!wrap) return;
+            const countEl = document.getElementById("custom-pool-count");
             const list = state.customPlayers || [];
+            if (countEl) {
+                countEl.textContent = `Toplam ${getCombinedPool().length} Oyuncu (${list.length} Özel)`;
+            }
+            if (!wrap) return;
             if (!list.length) {
-                wrap.innerHTML = '<span class="text-[11px] text-slate-500">Henüz özel oyuncu eklenmedi.</span>';
+                wrap.innerHTML = '<div class="text-[11px] text-slate-500">Henüz özel oyuncu eklenmedi.</div>';
                 return;
             }
             wrap.innerHTML = list.map(p => `
-                <button type="button" onclick="removeCustomPlayer('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/50 text-left text-[11px]">
-                    <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-6 h-6 rounded-lg object-cover bg-slate-950 shrink-0">
-                    <span class="font-bold text-white">${p.name}</span>
-                    <span class="text-amber-400 font-semibold">${p.pos} • ${p.ovr}</span>
+                <button type="button" onclick="removeCustomPlayer('${p.id}')" title="Silmek için tıkla" class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/50 text-left text-[11px] transition-colors">
+                    <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-6 h-6 rounded object-cover bg-slate-950 shrink-0">
+                    <span class="font-bold text-slate-200 truncate max-w-[120px]">${p.name}</span>
+                    <span class="text-emerald-400 font-bold">OVR ${p.ovr}</span>
                     <span class="text-rose-400 font-black">×</span>
                 </button>
             `).join("");
         }
 
-        function updatePoolCount() {
-            const pool = document.getElementById("pool-select")?.value || "all";
-            const combined = getCombinedPool();
-            const filtered = pool === "all" ? combined : combined.filter(p => p.pool === pool);
-            const counter = document.getElementById("custom-pool-count");
-            if (counter) counter.textContent = `${state.customPlayers.length} Özel Oyuncu`;
-            return filtered.length ? filtered : combined;
+        function importBulkPlayersJson(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const parsed = JSON.parse(String(e.target?.result || "[]"));
+                    if (!Array.isArray(parsed) || !parsed.length) {
+                        return showToast("Geçerli bir JSON oyuncu dizisi bulunamadı.");
+                    }
+                    const existingKeys = new Set(getCombinedPool().map(p => (p.nbaId ? `id:${p.nbaId}` : `n:${(p.name || "").toLowerCase()}`)));
+                    let added = 0;
+                    parsed.forEach((raw, idx) => {
+                        const name = String(raw.name || `${raw.first_name || ""} ${raw.last_name || ""}`).trim();
+                        if (!name) return;
+                        const nbaId = Number(raw.nbaId || raw.id) > 0 ? Number(raw.nbaId || raw.id) : null;
+                        const key = nbaId ? `id:${nbaId}` : `n:${name.toLowerCase()}`;
+                        if (existingKeys.has(key)) return;
+                        existingKeys.add(key);
+                        const posRaw = String(raw.pos || raw.position || "SF").toUpperCase().split("-")[0];
+                        const pos = ["PG", "SG", "SF", "PF", "C"].includes(posRaw) ? posRaw : "SF";
+                        state.customPlayers.push({
+                            id: "bulk-" + Date.now() + "-" + idx,
+                            nbaId,
+                            name,
+                            pos,
+                            era: String(raw.era || "NBA"),
+                            team: String(raw.team?.full_name || raw.team || "NBA"),
+                            num: Number(raw.num || raw.jersey_number) || 0,
+                            ovr: Math.max(65, Math.min(99, Number(raw.ovr) || 78)),
+                            color: raw.color || "#334155",
+                            pool: raw.pool || "modern"
+                        });
+                        added += 1;
+                    });
+                    renderCustomPlayersList();
+                    updatePoolCount();
+                    showToast(`${added} yeni NBA oyuncusu havuza eklendi!`);
+                } catch (err) {
+                    showToast("JSON okunamadı: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = "";
         }
-
-        function fillCustomPlayerFromRef(playerId) {
-            const p = PLAYER_POOL.find(item => item.id === playerId);
-            if (!p) return;
-            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-            setVal("custom-p-name", p.name);
-            setVal("custom-p-pos", p.pos);
-            setVal("custom-p-team", p.team);
-            setVal("custom-p-num", p.num);
-            setVal("custom-p-nbaid", p.nbaId || "");
-            setVal("custom-p-ovr", p.ovr);
-            setVal("custom-p-pool", p.pool || "modern");
-            setVal("custom-p-color", p.color || "#f59e0b");
-            showToast(`${p.name} (NBA ID: ${p.nbaId}) forma dolduruldu.`);
-        }
-        window.fillCustomPlayerFromRef = fillCustomPlayerFromRef;
+        window.importBulkPlayersJson = importBulkPlayersJson;
 
         function renderNbaIdReference() {
-            const wrap = document.getElementById("nba-id-reference-list");
+            const wrap = document.getElementById("nba-ref-list");
             if (!wrap) return;
             const q = (document.getElementById("nba-ref-search")?.value || "").trim().toLowerCase();
             const list = PLAYER_POOL.filter(p =>
@@ -572,7 +660,7 @@
                         <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-7 h-7 rounded-lg object-cover bg-slate-950 border border-slate-700 shrink-0">
                         <div class="truncate">
                             <div class="font-bold text-slate-200 truncate">${p.name}</div>
-                            <div class="text-[10px] text-slate-400 truncate">${p.pos} • ${p.team}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${p.pos} • ${p.team} • <span class="text-emerald-400 font-bold">OVR ${p.ovr}</span></div>
                         </div>
                     </div>
                     <span class="text-amber-400 font-mono shrink-0">#${p.nbaId}</span>
@@ -608,13 +696,25 @@
             return playerAvatar(player?.name, player?.color, player?.num);
         }
 
-        function handlePlayerImgError(imgEl) {
-            if (!imgEl || imgEl.dataset.fallbackApplied === "1") return;
-            imgEl.dataset.fallbackApplied = "1";
-            imgEl.src = playerAvatar(
-                imgEl.dataset.playerName || "HB",
-                imgEl.dataset.playerColor || "#eab308",
-                imgEl.dataset.playerNum || "0"
+        function getStartingBid(player) {
+            if (!player) return 8;
+            const ovr = Number(player.ovr) || 85;
+            // NBA gerçekçi yıllık kontrat baremine göre başlangıç teklifi ($M)
+            if (ovr >= 98) return 55; // Süpermax (Jokic, MJ, LeBron)
+            if (ovr >= 96) return 45; // Max All-NBA
+            if (ovr >= 94) return 35; // All-Star
+            if (ovr >= 90) return 26; // Yükselen yıldız
+            if (ovr >= 87) return 16; // İlk 5 rol oyuncusu
+            return 8;                 // Rotasyon
+        }
+
+        function handlePlayerImgError(img) {
+            if (!img || img.dataset.fallbackApplied === "1") return;
+            img.dataset.fallbackApplied = "1";
+            img.src = playerAvatar(
+                img.dataset.playerName || "HB",
+                img.dataset.playerColor || "#eab308",
+                img.dataset.playerNum || 0
             );
         }
         window.handlePlayerImgError = handlePlayerImgError;
@@ -645,10 +745,102 @@
 
         function changeGameMode() {
             state.mode = document.getElementById("mode-select")?.value || "1v1";
+            document.querySelectorAll(".mode-card").forEach(card => {
+                const active = card.dataset.mode === state.mode;
+                card.classList.toggle("border-amber-400", active);
+                card.classList.toggle("ring-1", active);
+                card.classList.toggle("ring-amber-400/40", active);
+                card.classList.toggle("border-slate-800", !active);
+                const title = card.querySelector("div:nth-child(2)");
+                if (title) {
+                    title.classList.toggle("text-amber-400", active);
+                    title.classList.toggle("text-white", !active);
+                }
+            });
+            if (state.mode === "blitz") {
+                const tEl = document.getElementById("timer-input");
+                if (tEl) tEl.value = 10;
+            }
+            if (state.mode === "draft_2026") {
+                const pEl = document.getElementById("pool-select");
+                if (pEl) pEl.value = "draft26";
+            }
             state.managers = buildManagersList();
+            updatePoolCount();
             renderRoomPlayers();
             renderAuctionUI();
-            showToast(state.mode === "1v1" ? "1v1 (Botsuz) mod aktif." : "4 Kişilik (AI Botlu) mod aktif.");
+            const labels = {
+                "1v1": "1v1 (Botsuz) mod aktif.",
+                "4p_ai": "4 Kişilik (AI Botlu) mod aktif.",
+                "draft_2026": "NBA 2026 Draft modu aktif!",
+                "blitz": "Hızlı Blitz (10 sn) modu aktif!"
+            };
+            showToast(labels[state.mode] || "Mod güncellendi.");
+        }
+
+        function selectModeCard(mode) {
+            const sel = document.getElementById("mode-select");
+            if (sel) sel.value = mode;
+            changeGameMode();
+        }
+        window.selectModeCard = selectModeCard;
+
+        function getCombinedPool() {
+            return [...PLAYER_POOL, ...(state.customPlayers || [])];
+        }
+
+        function updatePoolCount() {
+            const pool = document.getElementById("pool-select")?.value || "all";
+            const combined = getCombinedPool();
+            const filtered = pool === "all" ? combined : combined.filter(p => p.pool === pool);
+            const counter = document.getElementById("custom-pool-count");
+            if (counter) counter.textContent = `Toplam ${combined.length} Oyuncu (${(state.customPlayers || []).length} Özel)`;
+            const badge = document.getElementById("lobby-pool-badge");
+            if (badge) badge.textContent = `Seçili Havuz: ${filtered.length} / ${combined.length} Oyuncu`;
+            return filtered.length ? filtered : combined;
+        }
+
+        // Açık kaynak NBA veri setinden otomatik toplu oyuncu çekme
+        async function fetchAllNbaPlayers() {
+            const badge = document.getElementById("lobby-pool-badge");
+            if (badge) badge.textContent = "NBA havuzu yükleniyor...";
+            try {
+                const res = await fetch("https://raw.githubusercontent.com/bttmly/nba/master/data/players.json");
+                if (!res.ok) throw new Error("HTTP " + res.status);
+                const data = await res.json();
+                if (!Array.isArray(data) || !data.length) return;
+
+                const existingIds = new Set(PLAYER_POOL.map(p => Number(p.nbaId)).filter(Boolean));
+                const existingNames = new Set(PLAYER_POOL.map(p => p.name.toLowerCase()));
+                const positions = ["PG", "SG", "SF", "PF", "C"];
+                const extra = [];
+
+                data.forEach((raw, idx) => {
+                    const name = `${raw.firstName || ""} ${raw.lastName || ""}`.trim();
+                    const nbaId = Number(raw.playerId) || null;
+                    if (!name) return;
+                    if ((nbaId && existingIds.has(nbaId)) || existingNames.has(name.toLowerCase())) return;
+                    extra.push({
+                        id: "nba-auto-" + (nbaId || idx),
+                        nbaId,
+                        name,
+                        pos: positions[idx % positions.length],
+                        era: "NBA",
+                        team: "NBA",
+                        num: (idx * 7) % 99,
+                        ovr: 74 + (idx % 16),
+                        color: "#334155",
+                        pool: "modern"
+                    });
+                });
+
+                state.customPlayers = extra;
+                updatePoolCount();
+                showToast(`${PLAYER_POOL.length + extra.length} NBA oyuncusu otomatik yüklendi!`);
+            } catch (err) {
+                updatePoolCount();
+                console.warn("Otomatik NBA havuzu yüklenemedi, gömülü 40 oyuncu aktif.", err);
+            }
         }
 
         function showToast(msg) {
@@ -826,13 +1018,23 @@
                 }
                 const cleanMsg = sanitizeChatPayload(data.msg);
                 if (!cleanMsg) return;
+                if (cleanMsg.id && state.chat.some(m => m.id === cleanMsg.id)) return;
                 state.chat.push(cleanMsg);
                 if (state.chat.length > 150) state.chat.shift();
                 renderChatMessages();
-                if (state.isHost) broadcast({ type: "chat", msg: cleanMsg });
+                if (state.isHost) {
+                    state.connections.forEach(c => {
+                        if (c && c.open && c !== conn) {
+                            try { c.send({ type: "chat", msg: cleanMsg }); } catch (e) {}
+                        }
+                    });
+                }
             } else if (data.type === "bid_request" && state.isHost) {
                 const sender = state.managers.find(m => m.id === data.bidderId || m.name === data.bidderName);
                 processBid(sender ? sender.id : data.bidderId, data.inc);
+            } else if (data.type === "pass_request" && state.isHost) {
+                const sender = state.managers.find(m => m.id === data.bidderId || m.name === data.bidderName);
+                processPass(sender ? sender.id : data.bidderId);
             } else if (data.type === "room_closed") {
                 cleanupRoom("Server kapatıldı / Oda sonlandırıldı.");
             } else if (data.type === "start_game") {
@@ -840,6 +1042,7 @@
                 state.lotIdx = data.lotIdx || 0;
                 state.currentBid = data.currentBid || 10;
                 state.highBidderId = data.highBidderId || null;
+                state.passedIds = data.passedIds || [];
                 state.managers = data.managers || state.managers;
                 if (state.peer && state.peer.id) {
                     const matched = state.managers.find(m => m.id === state.peer.id || m.name === getDisplayName());
@@ -853,6 +1056,7 @@
             } else if (data.type === "bid_update") {
                 state.currentBid = data.currentBid;
                 state.highBidderId = data.highBidderId;
+                state.passedIds = data.passedIds || [];
                 state.timerLeft = data.timerLeft;
                 state.managers = data.managers || state.managers;
                 renderAuctionUI();
@@ -862,6 +1066,7 @@
                 state.lotIdx = data.lotIdx;
                 state.currentBid = 10;
                 state.highBidderId = null;
+                state.passedIds = [];
                 state.timerLeft = state.timerSec;
                 renderAuctionUI();
             }
@@ -932,7 +1137,8 @@
             const pool = [...updatePoolCount()].sort(() => Math.random() - 0.5).slice(0, 24);
             state.deck = pool;
             state.lotIdx = 0;
-            state.currentBid = 10;
+            state.draftPickNo = 0;
+            state.currentBid = getStartingBid(state.deck[0]);
             state.highBidderId = null;
             state.timerSec = Number(document.getElementById("timer-input")?.value) || 20;
             state.timerLeft = state.timerSec;
@@ -958,6 +1164,7 @@
                 if (state.timerLeft <= 0) {
                     resolveCurrentLot();
                 } else {
+                    if (state.timerLeft <= 5 && state.timerLeft > 0) playTickSound();
                     renderAuctionUI();
                     broadcast({
                         type: "bid_update",
@@ -1015,12 +1222,79 @@
             }
             state.currentBid = nextBid;
             state.highBidderId = bidder.id;
+            state.passedIds = (state.passedIds || []).filter(id => id !== bidder.id);
             state.timerLeft = Math.max(state.timerLeft, 8);
+            playBidSound();
             renderAuctionUI();
             broadcast({
                 type: "bid_update",
                 currentBid: state.currentBid, highBidderId: state.highBidderId,
-                timerLeft: state.timerLeft, managers: state.managers
+                passedIds: state.passedIds, timerLeft: state.timerLeft, managers: state.managers
+            });
+        }
+
+        function placeAllInBid() {
+            ensureStateReady();
+            let me = state.managers.find(m => m.id === state.myId);
+            if (!me && state.peer && state.peer.id) {
+                me = state.managers.find(m => m.id === state.peer.id);
+                if (me) state.myId = me.id;
+            }
+            if (!me) {
+                me = state.managers.find(m => m.name === getDisplayName());
+                if (me) state.myId = me.id;
+            }
+            if (!me) return showToast("Yönetici kaydı bulunamadı.");
+            if (state.highBidderId === me.id) return showToast("En yüksek teklif zaten sende!");
+            const reserve = Math.max(0, (7 - ((me.roster || []).length + 1)) * 1);
+            const maxBid = me.budget - reserve;
+            const baseBid = state.highBidderId ? state.currentBid : (state.currentBid - 1);
+            const inc = maxBid - baseBid;
+            if (inc <= 0) return showToast("All-In için yeterli bütçen yok!");
+            placeBid(inc);
+        }
+
+        function passMyTurn() {
+            ensureStateReady();
+            let me = state.managers.find(m => m.id === state.myId);
+            if (!me && state.peer && state.peer.id) {
+                me = state.managers.find(m => m.id === state.peer.id);
+                if (me) state.myId = me.id;
+            }
+            if (!me) {
+                me = state.managers.find(m => m.name === getDisplayName());
+                if (me) state.myId = me.id;
+            }
+            if (!me) return showToast("Yönetici kaydı bulunamadı.");
+            if (state.roomCode && !state.isHost) {
+                if (state.hostConn && state.hostConn.open) {
+                    state.hostConn.send({ type: "pass_request", bidderId: me.id, bidderName: me.name });
+                } else {
+                    showToast("Sunucu bağlantısı koptu.");
+                }
+                return;
+            }
+            processPass(me.id);
+        }
+
+        function processPass(bidderId) {
+            ensureStateReady();
+            const bidder = state.managers.find(m => m.id === bidderId);
+            if (!bidder) return;
+            if (!Array.isArray(state.passedIds)) state.passedIds = [];
+            if (!state.passedIds.includes(bidder.id)) state.passedIds.push(bidder.id);
+            const activeCount = state.managers.filter(m => !m.isAI).length;
+            const passedHumans = state.passedIds.filter(id => state.managers.some(m => m.id === id && !m.isAI)).length;
+            if (bidder.id === state.myId) showToast("Bu lotu pas geçtin.");
+            if (passedHumans >= activeCount && activeCount > 0) {
+                resolveCurrentLot();
+                return;
+            }
+            renderAuctionUI();
+            broadcast({
+                type: "bid_update",
+                currentBid: state.currentBid, highBidderId: state.highBidderId,
+                passedIds: state.passedIds, timerLeft: state.timerLeft, managers: state.managers
             });
         }
 
@@ -1053,10 +1327,15 @@
                 if (winner) {
                     winner.budget -= state.currentBid;
                     winner.roster.push({ ...player, paid: state.currentBid });
+                    state.draftPickNo = (state.draftPickNo || 0) + 1;
+                    playDraftChime();
+                    if (state.mode === "draft_2026" || state.draftPickNo <= 24) {
+                        showDraftBanner(winner, player, state.currentBid, state.draftPickNo);
+                    }
                 }
             }
             state.lotIdx += 1;
-            state.currentBid = 10;
+            state.currentBid = getStartingBid(state.deck[state.lotIdx]);
             state.highBidderId = null;
             state.timerLeft = state.timerSec;
 
@@ -1089,6 +1368,8 @@
             if (lotPos) lotPos.textContent = player.pos;
             const lotEra = document.getElementById("lot-era");
             if (lotEra) lotEra.textContent = player.era;
+            const lotOvr = document.getElementById("lot-ovr");
+            if (lotOvr) lotOvr.textContent = "OVR ?";
             const lotName = document.getElementById("lot-name");
             if (lotName) lotName.textContent = player.name;
             const lotMeta = document.getElementById("lot-meta");
@@ -1105,33 +1386,80 @@
             if (lotTimerBar) lotTimerBar.style.width = pct + "%";
 
             const isMyLead = state.highBidderId === state.myId;
+            const isMyPassed = (state.passedIds || []).includes(state.myId);
             document.querySelectorAll(".bid-btn").forEach(btn => {
                 btn.disabled = isMyLead;
                 btn.classList.toggle("opacity-40", isMyLead);
             });
+            const passBtn = document.getElementById("pass-bid-btn");
+            if (passBtn) {
+                passBtn.textContent = isMyPassed ? "Pas Geçildi" : "Pas Geç";
+                passBtn.disabled = isMyPassed;
+                passBtn.classList.toggle("opacity-50", isMyPassed);
+            }
 
             const podium = document.getElementById("managers-podium");
             if (podium) {
-                podium.innerHTML = state.managers.map(m => `
-                    <div class="p-3 rounded-xl bg-slate-950 border ${m.id === state.highBidderId ? "border-amber-400" : "border-slate-800"} text-center">
+                const activeInspectedId = state.inspectedManagerId && state.managers.some(m => m.id === state.inspectedManagerId)
+                    ? state.inspectedManagerId
+                    : state.myId;
+                podium.innerHTML = state.managers.map(m => {
+                    const r = m.roster || [];
+                    const avgOvr = r.length ? Math.round(r.reduce((s, p) => s + (p.ovr || 85), 0) / r.length) : "—";
+                    const isSelected = m.id === activeInspectedId;
+                    const isLeader = m.id === state.highBidderId;
+                    const borderClass = isLeader ? "border-amber-400 ring-1 ring-amber-400/50" : (isSelected ? "border-sky-400 ring-1 ring-sky-400/40" : "border-slate-800 hover:border-slate-600");
+                    return `
+                    <button type="button" onclick="inspectManager('${m.id}')" class="p-3 rounded-xl bg-slate-950 border ${borderClass} text-center transition-all cursor-pointer w-full">
                         <div class="text-lg">${m.icon || "🏀"}</div>
                         <div class="text-xs font-extrabold text-white truncate">${m.name}</div>
                         <div class="text-xs font-bold text-emerald-400">$${m.budget}M</div>
-                        <div class="text-[11px] text-slate-400">${(m.roster || []).length}/7 Oyuncu</div>
-                    </div>
-                `).join("");
+                        <div class="text-[11px] text-slate-400">${r.length}/7 Oyuncu</div>
+                        <div class="mt-1 inline-block px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-black text-amber-300">OVR: ${avgOvr}</div>
+                    </button>`;
+                }).join("");
             }
 
-            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
+            const inspected = state.managers.find(m => m.id === state.inspectedManagerId)
+                || state.managers.find(m => m.id === state.myId)
+                || state.managers[0];
+            const inspectedRoster = inspected?.roster || [];
+            const inspectedAvgOvr = inspectedRoster.length
+                ? Math.round(inspectedRoster.reduce((s, p) => s + (p.ovr || 85), 0) / inspectedRoster.length)
+                : "—";
+
+            const titleEl = document.getElementById("inspected-roster-title");
+            if (titleEl && inspected) {
+                titleEl.textContent = inspected.id === state.myId ? "Kadrom" : `${inspected.icon || "🏀"} ${inspected.name} — Aldığı Oyuncular`;
+            }
+            const ovrEl = document.getElementById("inspected-roster-ovr");
+            if (ovrEl) ovrEl.textContent = `OVR: ${inspectedAvgOvr}`;
+
             const myRosterCount = document.getElementById("my-roster-count");
-            if (myRosterCount) myRosterCount.textContent = `${(me?.roster || []).length} / 7`;
+            if (myRosterCount) myRosterCount.textContent = `${inspectedRoster.length} / 7`;
             const slots = document.getElementById("my-roster-slots");
             if (slots) {
-                slots.innerHTML = (!me || !me.roster.length)
+                slots.innerHTML = (!inspected || !inspectedRoster.length)
                     ? '<div class="text-slate-500">Henüz oyuncu alınmadı.</div>'
-                    : me.roster.map(p => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"><span class="font-bold text-white">${p.pos} • ${p.name}</span><span class="text-amber-400 font-bold">$${p.paid}M</span></div>`).join("");
+                    : inspectedRoster.map(p => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-8 h-8 rounded-lg object-cover bg-slate-900 border border-slate-700 shrink-0">
+                                <div class="truncate">
+                                    <div class="font-bold text-white truncate">${p.pos} • ${p.name}</div>
+                                    <div class="text-[10px] font-bold text-emerald-400">OVR ${p.ovr || 85}</div>
+                                </div>
+                            </div>
+                            <span class="text-amber-400 font-black shrink-0">$${p.paid}M</span>
+                        </div>`).join("");
             }
         }
+
+        function inspectManager(managerId) {
+            state.inspectedManagerId = managerId;
+            renderAuctionUI();
+        }
+        window.inspectManager = inspectManager;
 
         function toggleChatMinimize() {
             state.chatMinimized = !state.chatMinimized;
@@ -1151,6 +1479,7 @@
             const text = msg.text.replace(/\s+/g, " ").trim().slice(0, 160);
             if (!text) return null;
             return {
+                id: typeof msg.id === "string" ? msg.id.slice(0, 48) : "",
                 sender: getDisplayNameFromRaw(msg.sender),
                 icon: ICONS.includes(msg.icon) ? msg.icon : "🏀",
                 text,
@@ -1190,13 +1519,13 @@
             if (text.length > 160) return showToast("Mesaj en fazla 160 karakter olabilir.");
             const now = Date.now();
             state.chatTimestamps = state.chatTimestamps.filter(t => now - t < 6000);
-            if (state.chatTimestamps.length >= 4) return showToast("Çok hızlı mesaj atıyorsun, biraz bekle.");
-            if (state.lastChatText === text.toLowerCase() && now - state.lastChatAt < 4000) return showToast("Aynı mesajı üst üste spamlayamazsın.");
-            state.chatTimestamps.push(now);
-            state.lastChatText = text.toLowerCase();
-            state.lastChatAt = now;
-
-            const msg = { sender: getDisplayName(), icon: state.myIcon, text: text.slice(0, 160), time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) };
+            const msg = {
+                id: "m-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+                sender: getDisplayName(),
+                icon: state.myIcon,
+                text: text.slice(0, 160),
+                time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+            };
             state.chat.push(msg);
             if (state.chat.length > 150) state.chat.shift();
             input.value = "";
@@ -1285,6 +1614,7 @@
         renderStandings();
         renderChatMessages();
         updateChatLimitUI();
+        fetchAllNbaPlayers();
     </script>
 </body>
-</html></selection-tag>
+</html>
