@@ -101,28 +101,13 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
                         <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                            <optgroup label="🏀 Basketbol (Hareketsiz Foto)">
-                                <option value="court_1" selected>Basketbol Sahası — Parke</option>
-                                <option value="court_2">Basketbol Potası — Arena</option>
-                                <option value="court_3">Sokak Basketbolu — Gün Batımı</option>
-                                <option value="court_4">Basketbol Topu — Yakın Çekim</option>
-                                <option value="court_5">Kapalı Salon — Tribün & Işıklar</option>
-                            </optgroup>
-                            <optgroup label="🏀 Basketbol (Hareketli Kamera)">
-                                <option value="court_anim_1">Basketbol Sahası (Hareketli)</option>
-                                <option value="court_anim_2">NBA Arena Işıkları (Hareketli)</option>
-                                <option value="court_anim_3">Sokak Sahası (Hareketli)</option>
-                            </optgroup>
-                            <optgroup label="🏎️ Araba & Gece">
-                                <option value="car_1">Spor Araba — Gece (Hareketsiz)</option>
-                                <option value="car_2">Süper Araba — Neon (Hareketli)</option>
-                                <option value="car_3">Gece Şehri & Otoyol (Hareketsiz)</option>
-                            </optgroup>
-                            <optgroup label="🌄 Manzara">
-                                <option value="scenery_1">Dağ & Göl Manzarası (Hareketsiz)</option>
-                                <option value="scenery_2">Gün Batımı Vadisi (Hareketli)</option>
-                                <option value="scenery_3">Okyanus & Gökyüzü (Hareketsiz)</option>
-                            </optgroup>
+                            <option value="court_1" selected>🏀 Parke Saha (Turuncu)</option>
+                            <option value="court_2">🏟️ Arena Işıkları (Mor)</option>
+                            <option value="court_3">🌃 Sokak Sahası (Gece)</option>
+                            <option value="car_1">🏎️ Yarış Pisti (Kırmızı)</option>
+                            <option value="scenery_1">🌲 Gece Ormanı (Zümrüt)</option>
+                            <option value="scenery_2">🌊 Okyanus (Lacivert)</option>
+                            <option value="custom_bg">🖼️ Özel Görsel / GIF Yükle</option>
                         </select>
                     </div>
                     <div>
@@ -142,6 +127,20 @@
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Lot Süresi (sn)</label>
                         <input id="timer-input" type="number" value="20" min="10" max="60" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
                     </div>
+                </div>
+
+                <!-- Özel Arka Plan (URL veya Bilgisayardan Dosya) -->
+                <div id="custom-bg-panel" class="hidden flex flex-wrap items-center gap-2 p-3 rounded-xl bg-slate-950/80 border border-slate-800">
+                    <input id="custom-bg-url" type="url" placeholder="Görsel veya GIF linki yapıştır (https://...)" class="flex-1 min-w-[200px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                    <button type="button" onclick="applyCustomBgUrl()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">Linki Uygula</button>
+                    <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs cursor-pointer">
+                        Dosya Seç
+                        <input id="custom-bg-file" type="file" accept="image/*" onchange="applyCustomBgFile(event)" class="hidden">
+                    </label>
+                    <label class="flex items-center gap-1.5 text-[11px] text-slate-300 ml-1 cursor-pointer">
+                        <input id="custom-bg-anim" type="checkbox" onchange="toggleCustomBgAnim()" class="rounded">
+                        Hareketli Kamera
+                    </label>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-1">
@@ -366,64 +365,14 @@
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
 
-        // Konuyla birebir uyumlu 14 adet yüksek kaliteli arka plan (dans/alakasız GIF'ler tamamen kaldırıldı)
+        // Konuyla birebir uyumlu garantili SVG temalar (kırık/alakasız dış URL yok)
         const BG_PHOTOS = {
-            court_1: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80", svgScene("#ea580c", "#1e293b", "COURT")]
-            },
-            court_2: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1504450758481-7338bbe75c8e?auto=format&fit=crop&w=1920&q=80", svgScene("#f59e0b", "#0f172a", "ARENA")]
-            },
-            court_3: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1920&q=80", svgScene("#ea580c", "#1e1b4b", "STREET")]
-            },
-            court_4: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1515523110800-9415d13b84a8?auto=format&fit=crop&w=1920&q=80", svgScene("#d97706", "#0f172a", "HOOP")]
-            },
-            court_5: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?auto=format&fit=crop&w=1920&q=80", svgScene("#0284c7", "#0f172a", "GYM")]
-            },
-            court_anim_1: {
-                animated: true,
-                urls: ["https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80", svgScene("#ea580c", "#1e293b", "COURT")]
-            },
-            court_anim_2: {
-                animated: true,
-                urls: ["https://images.unsplash.com/photo-1504450758481-7338bbe75c8e?auto=format&fit=crop&w=1920&q=80", svgScene("#7c3aed", "#090d16", "ARENA")]
-            },
-            court_anim_3: {
-                animated: true,
-                urls: ["https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1920&q=80", svgScene("#ea580c", "#1e1b4b", "STREET")]
-            },
-            car_1: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80", svgScene("#e11d48", "#0f172a", "CAR")]
-            },
-            car_2: {
-                animated: true,
-                urls: ["https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=1920&q=80", svgScene("#e11d48", "#090d16", "NIGHT GT")]
-            },
-            car_3: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?auto=format&fit=crop&w=1920&q=80", svgScene("#0284c7", "#0f172a", "CITY")]
-            },
-            scenery_1: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80", svgScene("#0d9488", "#0f172a", "LAKE")]
-            },
-            scenery_2: {
-                animated: true,
-                urls: ["https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=1920&q=80", svgScene("#0d9488", "#0f172a", "HORIZON")]
-            },
-            scenery_3: {
-                animated: false,
-                urls: ["https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1920&q=80", svgScene("#0369a1", "#0f172a", "OCEAN")]
-            }
+            court_1: { animated: false, url: svgScene("#ea580c", "#1e293b", "COURT") },
+            court_2: { animated: true, url: svgScene("#7c3aed", "#090d16", "ARENA") },
+            court_3: { animated: false, url: svgScene("#f59e0b", "#0f172a", "STREET") },
+            car_1: { animated: true, url: svgScene("#e11d48", "#090d16", "NIGHT GT") },
+            scenery_1: { animated: false, url: svgScene("#0d9488", "#0f172a", "FOREST") },
+            scenery_2: { animated: true, url: svgScene("#0284c7", "#0f172a", "OCEAN") }
         };
 
         function svgScene(accent, base, label) {
@@ -479,26 +428,47 @@
             const theme = document.getElementById("bg-select")?.value || "court_1";
             state.bgTheme = theme;
             const layer = document.getElementById("motion-bg-layer");
+            const panel = document.getElementById("custom-bg-panel");
+            if (panel) panel.classList.toggle("hidden", theme !== "custom_bg");
             if (!layer) return;
-            const entry = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
-            const candidates = entry.urls;
-            const fallbackUrl = candidates[candidates.length - 1];
-            layer.classList.toggle("bg-animated", Boolean(entry.animated));
-            layer.style.backgroundImage = `url("${fallbackUrl}")`;
 
-            const tryLoad = (idx) => {
-                if (idx >= candidates.length - 1 || state.bgTheme !== theme) return;
-                const url = candidates[idx];
-                const probe = new Image();
-                probe.onload = () => {
-                    if (state.bgTheme === theme) {
-                        layer.style.backgroundImage = `url("${url}")`;
-                    }
-                };
-                probe.onerror = () => tryLoad(idx + 1);
-                probe.src = url;
+            if (theme === "custom_bg") {
+                const isAnim = Boolean(document.getElementById("custom-bg-anim")?.checked);
+                layer.classList.toggle("bg-animated", isAnim);
+                return;
+            }
+            const entry = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
+            layer.classList.toggle("bg-animated", Boolean(entry.animated));
+            layer.style.backgroundImage = `url("${entry.url}")`;
+        }
+
+        function applyCustomBgUrl() {
+            const url = (document.getElementById("custom-bg-url")?.value || "").trim();
+            if (!url) return showToast("Önce bir görsel veya GIF linki yapıştır.");
+            const layer = document.getElementById("motion-bg-layer");
+            if (!layer) return;
+            layer.style.backgroundImage = `url("${url}")`;
+            showToast("Özel arka plan uygulandı!");
+        }
+
+        function applyCustomBgFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const layer = document.getElementById("motion-bg-layer");
+                if (layer && e.target?.result) {
+                    layer.style.backgroundImage = `url("${e.target.result}")`;
+                    showToast("Dosyadan arka plan yüklendi!");
+                }
             };
-            tryLoad(0);
+            reader.readAsDataURL(file);
+        }
+
+        function toggleCustomBgAnim() {
+            const layer = document.getElementById("motion-bg-layer");
+            const isAnim = Boolean(document.getElementById("custom-bg-anim")?.checked);
+            if (layer) layer.classList.toggle("bg-animated", isAnim);
         }
 
         function getCombinedPool() {
