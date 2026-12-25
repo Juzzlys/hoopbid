@@ -101,12 +101,11 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
                         <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                            <option value="court_1" selected>🏀 Parke Saha (Turuncu)</option>
-                            <option value="court_2">🏟️ Arena Işıkları (Mor)</option>
-                            <option value="court_3">🌃 Sokak Sahası (Gece)</option>
-                            <option value="car_1">🏎️ Yarış Pisti (Kırmızı)</option>
-                            <option value="scenery_1">🌲 Gece Ormanı (Zümrüt)</option>
-                            <option value="scenery_2">🌊 Okyanus (Lacivert)</option>
+                            <option value="court_1" selected>🏀 NBA Arena Sahası</option>
+                            <option value="court_2">🏟️ Kapalı Parke Saha</option>
+                            <option value="court_3">🌃 Sokak Basketbol Sahası</option>
+                            <option value="court_4">🔥 Pota & Işıklar</option>
+                            <option value="court_5">🌙 Gece Arenası</option>
                             <option value="custom_bg">🖼️ Özel Görsel / GIF Yükle</option>
                         </select>
                     </div>
@@ -365,32 +364,14 @@
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
 
-        // Konuyla birebir uyumlu garantili SVG temalar (kırık/alakasız dış URL yok)
+        // Sadece Basketbol Sahaları (Eski tüm görseller temizlendi)
         const BG_PHOTOS = {
-            court_1: { animated: false, url: svgScene("#ea580c", "#1e293b", "COURT") },
-            court_2: { animated: true, url: svgScene("#7c3aed", "#090d16", "ARENA") },
-            court_3: { animated: false, url: svgScene("#f59e0b", "#0f172a", "STREET") },
-            car_1: { animated: true, url: svgScene("#e11d48", "#090d16", "NIGHT GT") },
-            scenery_1: { animated: false, url: svgScene("#0d9488", "#0f172a", "FOREST") },
-            scenery_2: { animated: true, url: svgScene("#0284c7", "#0f172a", "OCEAN") }
+            court_1: { animated: false, url: "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=1920&q=80" },
+            court_2: { animated: false, url: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80" },
+            court_3: { animated: false, url: "https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1920&q=80" },
+            court_4: { animated: true, url: "https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?auto=format&fit=crop&w=1920&q=80" },
+            court_5: { animated: true, url: "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&w=1920&q=80" }
         };
-
-        function svgScene(accent, base, label) {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
-                <defs>
-                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="${base}"/>
-                        <stop offset="60%" stop-color="${accent}" stop-opacity="0.35"/>
-                        <stop offset="100%" stop-color="#050814"/>
-                    </linearGradient>
-                </defs>
-                <rect width="1600" height="900" fill="url(#g)"/>
-                <circle cx="800" cy="450" r="240" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="6"/>
-                <line x1="0" y1="450" x2="1600" y2="450" stroke="${accent}" stroke-opacity="0.25" stroke-width="4"/>
-                <text x="800" y="470" text-anchor="middle" fill="#ffffff" fill-opacity="0.12" font-family="Arial,sans-serif" font-size="140" font-weight="900">${label}</text>
-            </svg>`;
-            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-        }
 
         const state = {
             myId: "local-host",
