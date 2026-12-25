@@ -47,7 +47,7 @@
     <div id="motion-bg-vignette" aria-hidden="true"></div>
 
     <!-- Toast Bildirim -->
-    <div id="toast-box" class="hidden fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xl"></div>
+    <div id="toast-box" class="hidden fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xl pointer-events-none"></div>
 
     <!-- Üst Menü -->
     <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80">
@@ -277,18 +277,30 @@
             <!-- TAKTİK -->
             <section id="tab-tactics" class="tab-section hidden rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-3">
                 <h2 class="text-lg font-extrabold text-white">Taktik Planı</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <button type="button" onclick="setTactic('pace')" class="p-4 rounded-xl bg-slate-950 border border-amber-400 text-left">
-                        <div class="font-black text-sm text-amber-400">Run & Gun</div>
-                        <div class="text-xs text-slate-400 mt-1">Yüksek tempo, üçlük ağırlıklı hücum.</div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <button type="button" data-tactic="pace" onclick="setTactic('pace')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-amber-400 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-amber-400">Run & Gun</div>
+                        <div class="text-xs text-slate-400 mt-1">Yüksek tempo, hızlı geçiş hücumu.</div>
                     </button>
-                    <button type="button" onclick="setTactic('paint')" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-left">
-                        <div class="font-black text-sm text-white">Boyalı Alan</div>
-                        <div class="text-xs text-slate-400 mt-1">Post-up, ribaund ve fiziksel savunma.</div>
+                    <button type="button" data-tactic="paint" onclick="setTactic('paint')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-white">Boyalı Alan</div>
+                        <div class="text-xs text-slate-400 mt-1">Post-up, ribaund ve fiziksel oyun.</div>
                     </button>
-                    <button type="button" onclick="setTactic('balanced')" class="p-4 rounded-xl bg-slate-950 border border-slate-800 text-left">
-                        <div class="font-black text-sm text-white">Dengeli</div>
-                        <div class="text-xs text-slate-400 mt-1">Her duruma uyumlu rotasyon.</div>
+                    <button type="button" data-tactic="balanced" onclick="setTactic('balanced')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-white">Dengeli</div>
+                        <div class="text-xs text-slate-400 mt-1">Her duruma uyumlu dengeli rotasyon.</div>
+                    </button>
+                    <button type="button" data-tactic="defense" onclick="setTactic('defense')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-white">Kilit Savunma</div>
+                        <div class="text-xs text-slate-400 mt-1">Tam saha baskı ve sert çember koruma.</div>
+                    </button>
+                    <button type="button" data-tactic="iso" onclick="setTactic('iso')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-white">Yıldız İzolasyonu</div>
+                        <div class="text-xs text-slate-400 mt-1">Topu süperstara ver, bire bir çözdür.</div>
+                    </button>
+                    <button type="button" data-tactic="three" onclick="setTactic('three')" class="tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors">
+                        <div class="tactic-title font-black text-sm text-white">3'lük Yağmuru</div>
+                        <div class="text-xs text-slate-400 mt-1">Dış şut ve geniş alan paylaşımı.</div>
                     </button>
                 </div>
             </section>
@@ -404,20 +416,37 @@
             timerHandle: null,
             aiHandle: null
         };
+        function setTactic(tactic) {
+            state.tactic = tactic;
+            document.querySelectorAll(".tactic-btn").forEach(btn => {
+                const active = btn.dataset.tactic === tactic;
+                btn.classList.toggle("border-amber-400", active);
+                btn.classList.toggle("border-slate-800", !active);
+                const title = btn.querySelector(".tactic-title");
+                if (title) {
+                    title.classList.toggle("text-amber-400", active);
+                    title.classList.toggle("text-white", !active);
+                }
+            });
+            const labels = {
+                pace: "Run & Gun",
+                paint: "Boyalı Alan",
+                balanced: "Dengeli",
+                defense: "Kilit Savunma",
+                iso: "Yıldız İzolasyonu",
+                three: "3'lük Yağmuru"
+            };
+            showToast("Taktik güncellendi: " + (labels[tactic] || tactic.toUpperCase()));
+        }
 
         function changeBackgroundTheme() {
             const theme = document.getElementById("bg-select")?.value || "court_1";
             state.bgTheme = theme;
+            const customPanel = document.getElementById("custom-bg-panel");
+            if (customPanel) customPanel.classList.toggle("hidden", theme !== "custom_bg");
+            if (theme === "custom_bg") return;
             const layer = document.getElementById("motion-bg-layer");
-            const panel = document.getElementById("custom-bg-panel");
-            if (panel) panel.classList.toggle("hidden", theme !== "custom_bg");
             if (!layer) return;
-
-            if (theme === "custom_bg") {
-                const isAnim = Boolean(document.getElementById("custom-bg-anim")?.checked);
-                layer.classList.toggle("bg-animated", isAnim);
-                return;
-            }
             const entry = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
             layer.classList.toggle("bg-animated", Boolean(entry.animated));
             layer.style.backgroundImage = `url("${entry.url}")`;
@@ -1190,8 +1219,6 @@
             wrap.scrollTop = wrap.scrollHeight;
         }
 
-        function setTactic(tactic) { state.tactic = tactic; showToast("Taktik güncellendi: " + tactic.toUpperCase()); }
-
         function renderAllRosters() {
             ensureStateReady();
             const grid = document.getElementById("all-rosters-grid");
@@ -1225,9 +1252,10 @@
         function simulateLeagueRound() {
             ensureStateReady();
             if (state.managers.length < 2) return showToast("Lig simülasyonu için en az 2 yönetici gerekli.");
+            const tacticBonuses = { pace: 2.0, paint: 1.8, balanced: 1.5, defense: 2.2, iso: 1.9, three: 2.1 };
             const scores = state.managers.map(m => {
                 const rosterAvg = (m.roster || []).reduce((acc, p) => acc + (p.ovr || 82), 0) / Math.max(1, (m.roster || []).length);
-                const tacticBonus = state.tactic === "pace" ? 2 : state.tactic === "paint" ? 1.5 : 1;
+                const tacticBonus = tacticBonuses[state.tactic] || 1.5;
                 return { manager: m, power: rosterAvg + tacticBonus + Math.random() * 18 };
             });
             scores.sort((a, b) => b.power - a.power);
