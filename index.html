@@ -8,160 +8,244 @@
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-        .court-bg {
-            background: radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.14), transparent 55%),
-                        linear-gradient(180deg, #0b1120 0%, #060913 100%);
+        body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
+
+        /* Sabit tam ekran hareketli arka plan katmanı (GPU hızlandırmalı) */
+        #motion-bg-layer {
+            position: fixed;
+            inset: -6%;
+            z-index: -2;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transform: scale(1.08) translate3d(0, 0, 0);
+            animation: photoKenBurns 18s ease-in-out infinite alternate;
+            transition: background-image 0.5s ease;
+            will-change: transform, background-image;
         }
-        /* Hareketli Arka Plan Temaları */
-        .bg-theme-court {
+        #motion-bg-vignette {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            pointer-events: none;
             background:
-                radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.16), transparent 52%),
-                repeating-linear-gradient(90deg, rgba(251, 191, 36, 0.05) 0 1px, transparent 1px 80px),
-                repeating-linear-gradient(0deg, rgba(251, 191, 36, 0.05) 0 1px, transparent 1px 80px),
-                linear-gradient(180deg, #1b1209 0%, #090d16 100%);
-            background-size: 100% 100%, 160px 160px, 160px 160px, 100% 100%;
-            animation: courtPan 18s linear infinite;
+                radial-gradient(circle at 50% 15%, rgba(245, 158, 11, 0.14), transparent 55%),
+                linear-gradient(180deg, rgba(6, 9, 19, 0.72) 0%, rgba(6, 9, 19, 0.88) 100%);
         }
-        .bg-theme-car {
-            background:
-                radial-gradient(circle at 20% 80%, rgba(244, 63, 94, 0.24), transparent 45%),
-                radial-gradient(circle at 80% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
-                repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.04) 0 2px, transparent 2px 26px),
-                linear-gradient(135deg, #090d16 0%, #170b1e 55%, #061322 100%);
-            background-size: 100% 100%, 100% 100%, 260px 260px, 100% 100%;
-            animation: roadDrift 7s linear infinite;
-        }
-        .bg-theme-scenery {
-            background:
-                radial-gradient(circle at 75% 18%, rgba(251, 146, 60, 0.28), transparent 40%),
-                radial-gradient(circle at 25% 75%, rgba(16, 185, 129, 0.22), transparent 48%),
-                linear-gradient(160deg, #0f172a 0%, #134e4a 48%, #1e1b4b 100%);
-            background-size: 140% 140%;
-            animation: sceneryShift 14s ease-in-out infinite alternate;
-        }
-        .bg-theme-motion {
-            background:
-                radial-gradient(circle at 15% 25%, rgba(168, 85, 247, 0.28), transparent 42%),
-                radial-gradient(circle at 85% 70%, rgba(245, 158, 11, 0.26), transparent 45%),
-                radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.18), transparent 55%),
-                linear-gradient(180deg, #050814 0%, #0d1326 100%);
-            background-size: 160% 160%;
-            animation: auroraMotion 10s ease-in-out infinite alternate;
-        }
-        @keyframes courtPan {
-            0% { background-position: 0% 0%, 0px 0px, 0px 0px, 0% 0%; }
-            100% { background-position: 0% 0%, 160px 0px, 0px 160px, 0% 0%; }
-        }
-        @keyframes roadDrift {
-            0% { background-position: 0% 0%, 0% 0%, 0px 0px, 0% 0%; }
-            100% { background-position: 0% 0%, 0% 0%, -520px 240px, 0% 0%; }
-        }
-        @keyframes sceneryShift {
-            0% { background-position: 0% 20%; }
-            100% { background-position: 100% 80%; }
-        }
-        @keyframes auroraMotion {
-            0% { background-position: 0% 0%; }
-            50% { background-position: 100% 45%; }
-            100% { background-position: 20% 100%; }
+        @keyframes photoKenBurns {
+            0% { transform: scale(1.06) translate3d(-2%, -1.5%, 0); }
+            50% { transform: scale(1.13) translate3d(2%, 1%, 0); }
+            100% { transform: scale(1.08) translate3d(-1%, 2%, 0); }
         }
     </style>
 </head>
-<body id="app-body" class="bg-theme-court text-slate-100 min-h-screen flex flex-col">
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">Oyun Modu</label>
-                            <select id="mode-select" onchange="changeGameMode()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                                <option value="1v1" selected>1v1 (Botsuz)</option>
-                                <option value="4p_ai">4 Kişilik (AI Botlu)</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
-                            <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                                <option value="court" selected>🏀 Basketbol Sahası (Hareketli)</option>
-                                <option value="car">🏎️ Araba / Gece Yarışı (Hareketli)</option>
-                                <option value="scenery">🌄 Manzara (Hareketli)</option>
-                                <option value="motion">✨ Hareketli Neon</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">Havuz</label>
-                            <select id="pool-select" onchange="updatePoolCount()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                                <option value="all">Tüm Dönemler (1960–2026)</option>
-                                <option value="eu_tr">Avrupa & Türk Yıldızları</option>
-                                <option value="modern">2010–2026 Modern</option>
-                                <option value="legends">60s–90s Efsaneler</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">Bütçe ($M)</label>
-                            <input id="budget-input" type="number" value="300" min="100" max="1000" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-400 mb-1">Lot Süresi (sn)</label>
-                            <input id="timer-input" type="number" value="20" min="10" max="60" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                        </div>
-                    </div>
+<body id="app-body" class="text-slate-100 min-h-screen flex flex-col">
+    <!-- Hareketli Gerçek Fotoğraf Arka Plan Katmanları -->
+    <div id="motion-bg-layer" aria-hidden="true"></div>
+    <div id="motion-bg-vignette" aria-hidden="true"></div>
 
-                    <div class="flex flex-wrap items-center gap-2 pt-1">
-                        <button type="button" id="server-toggle-btn" onclick="toggleServer()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Server Start</button>
-                        <button type="button" onclick="createRoom()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs">Yeni Oda Kur</button>
-                        <input id="join-code-input" type="text" placeholder="ODA KODU" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs uppercase tracking-widest text-white w-36">
-                        <button type="button" onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Katıl</button>
-                        <button type="button" onclick="startAuction()" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Müzayedeyi Başlat</button>
-                    </div>
+    <!-- Toast Bildirim -->
+    <div id="toast-box" class="hidden fixed top-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xl"></div>
 
-                    <div id="room-code-box" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-950/60 border border-sky-500/40 text-xs">
-                        <span>Oda: <b id="room-code-text" class="tracking-widest text-sky-300">------</b></span>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold">Kopyala</button>
-                            <button type="button" onclick="stopServer()" class="px-2.5 py-1 rounded-lg bg-rose-500/80 text-white font-bold">Server Stop</button>
-                        </div>
-                    </div>
+    <!-- Üst Menü -->
+    <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-lg shadow">🏀</div>
+                <div>
+                    <div class="text-sm sm:text-base font-black tracking-tight text-white">HOOPBID <span class="text-amber-400">1960–2026</span></div>
+                    <div class="text-[11px] text-slate-400">Müzayede • Taktik • 1v1 Online Oda & Sohbet</div>
+                </div>
+            </div>
+            <nav class="flex flex-wrap items-center gap-1.5">
+                <button type="button" data-tab="lobby" onclick="switchTab('lobby')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">Lobi</button>
+                <button type="button" data-tab="auction" onclick="switchTab('auction')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Müzayede</button>
+                <button type="button" data-tab="tactics" onclick="switchTab('tactics')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Taktik</button>
+                <button type="button" data-tab="rosters" onclick="switchTab('rosters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kadrolar</button>
+                <button type="button" data-tab="league" onclick="switchTab('league')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Canlı Lig</button>
+            </nav>
+        </div>
+    </header>
 
-                    <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
-                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-2">
-                            <span>ODADAKİ OYUNCULAR</span>
-                            <span id="room-player-count" class="text-emerald-400">1 KİŞİ</span>
-                        </div>
-                        <div id="room-players-list" class="flex flex-wrap gap-2"></div>
+    <!-- Ana İçerik -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
+        <div class="lg:col-span-8 space-y-6">
+            <!-- LOBİ -->
+            <section id="tab-lobby" class="tab-section rounded-2xl bg-slate-900/80 backdrop-blur border border-slate-800 p-5 space-y-5">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-lg font-extrabold text-white">Oda, Sunucu & Profil Ayarları</h2>
+                    <span id="room-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Server Kapalı</span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Koç Adın</label>
+                        <input id="my-name-input" type="text" maxlength="16" oninput="syncMyProfile()" placeholder="Koç adını yaz..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Profil İkonu</label>
+                        <div id="icon-picker" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
 
+                <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Oyun Modu</label>
+                        <select id="mode-select" onchange="changeGameMode()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                            <option value="1v1" selected>1v1 (Botsuz)</option>
+                            <option value="4p_ai">4 Kişilik (AI Botlu)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
+                        <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                            <option value="court" selected>🏀 Basketbol Sahası (Hareketli)</option>
+                            <option value="car">🏎️ Araba / Gece Yarışı (Hareketli)</option>
+                            <option value="scenery">🌄 Manzara (Hareketli)</option>
+                            <option value="motion">✨ Arena Işıkları (Hareketli)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Havuz</label>
+                        <select id="pool-select" onchange="updatePoolCount()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                            <option value="all">Tüm Dönemler (1960–2026)</option>
+                            <option value="eu_tr">Avrupa & Türk Yıldızları</option>
+                            <option value="modern">2010–2026 Modern</option>
+                            <option value="legends">60s–90s Efsaneler</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Bütçe ($M)</label>
+                        <input id="budget-input" type="number" value="300" min="100" max="1000" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Lot Süresi (sn)</label>
+                        <input id="timer-input" type="number" value="20" min="10" max="60" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 pt-1">
+                    <button type="button" id="server-toggle-btn" onclick="toggleServer()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Server Start</button>
+                    <button type="button" onclick="createRoom()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs">Yeni Oda Kur</button>
+                    <input id="join-code-input" type="text" placeholder="ODA KODU" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs uppercase tracking-widest text-white w-36">
+                    <button type="button" onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Katıl</button>
+                    <button type="button" onclick="startAuction()" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Müzayedeyi Başlat</button>
+                </div>
+
+                <div id="room-code-box" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-950/60 border border-sky-500/40 text-xs">
+                    <span>Oda: <b id="room-code-text" class="tracking-widest text-sky-300">------</b></span>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold">Kopyala</button>
+                        <button type="button" onclick="stopServer()" class="px-2.5 py-1 rounded-lg bg-rose-500/80 text-white font-bold">Server Stop</button>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-slate-950/70 border border-slate-800 p-3.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-400 mb-2">
+                        <span>ODADAKİ OYUNCULAR</span>
+                        <span id="room-player-count" class="text-emerald-400">1 KİŞİ</span>
+                    </div>
+                    <div id="room-players-list" class="flex flex-wrap gap-2"></div>
+                </div>
+
                 <!-- Özel Oyuncu Ekleme Paneli -->
-                <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
+                <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <h3 class="text-sm font-extrabold text-amber-400">Havuz'a Özel Oyuncu Ekle</h3>
                         <span id="custom-pool-count" class="text-[11px] font-bold text-slate-400">0 Özel Oyuncu</span>
                     </div>
-                    <form onsubmit="addCustomPlayer(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5">
-                        <input id="custom-p-name" type="text" maxlength="28" placeholder="Oyuncu Adı" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                        <select id="custom-p-pos" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <option value="PG">PG</option>
-                            <option value="SG">SG</option>
-                            <option value="SF">SF</option>
-                            <option value="PF">PF</option>
-                            <option value="C">C</option>
-                        </select>
-                        <input id="custom-p-team" type="text" maxlength="22" placeholder="Takım" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                        <input id="custom-p-num" type="number" min="0" max="99" value="7" placeholder="#" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                        <button type="submit" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Ekle</button>
-                        <input id="custom-p-nbaid" type="number" min="1" placeholder="NBA ID (opsiyonel)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                        <input id="custom-p-ovr" type="number" min="70" max="99" value="90" placeholder="OVR" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                        <select id="custom-p-pool" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <option value="modern">2010–2026 Modern</option>
-                            <option value="eu_tr">Avrupa & Türk Yıldızları</option>
-                            <option value="legends">60s–90s Efsaneler</option>
-                        </select>
-                        <input id="custom-p-color" type="color" value="#f59e0b" class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 p-1 cursor-pointer">
-                    </form>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                        <!-- Sol Taraf: Hızlı NBA ID Rehberi -->
+                        <div class="lg:col-span-5 rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold text-sky-300">Hazır NBA ID Listesi</span>
+                                <input id="nba-ref-search" type="text" oninput="renderNbaIdReference()" placeholder="Oyuncu ara..." class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white w-28">
+                            </div>
+                            <div id="nba-id-reference-list" class="max-h-48 overflow-y-auto space-y-1 pr-1"></div>
+                        </div>
+                        <!-- Sağ Taraf: Form -->
+                        <form onsubmit="addCustomPlayer(event)" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-6 gap-2.5 content-start">
+                            <input id="custom-p-name" type="text" maxlength="28" placeholder="Oyuncu Adı" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <select id="custom-p-pos" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <option value="PG">PG</option>
+                                <option value="SG">SG</option>
+                                <option value="SF">SF</option>
+                                <option value="PF">PF</option>
+                                <option value="C">C</option>
+                            </select>
+                            <input id="custom-p-team" type="text" maxlength="22" placeholder="Takım" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <input id="custom-p-num" type="number" min="0" max="99" value="7" placeholder="#" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <button type="submit" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Ekle</button>
+                            <input id="custom-p-nbaid" type="number" min="1" placeholder="NBA ID (opsiyonel)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <input id="custom-p-ovr" type="number" min="70" max="99" value="90" placeholder="OVR" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <select id="custom-p-pool" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <option value="modern">2010–2026 Modern</option>
+                                <option value="eu_tr">Avrupa & Türk Yıldızları</option>
+                                <option value="legends">60s–90s Efsaneler</option>
+                            </select>
+                            <input id="custom-p-color" type="color" value="#f59e0b" class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 p-1 cursor-pointer">
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- MÜZAYEDE -->
+            <section id="tab-auction" class="tab-section hidden space-y-5">
+                <div class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400">
+                        <span id="lot-counter">Lot 1 / 24</span>
+                        <span id="lot-timer-text" class="text-amber-400 font-black">20 sn</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+                        <div id="lot-timer-bar" class="h-full bg-amber-400 transition-all duration-300" style="width:100%"></div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+                        <div class="md:col-span-4 flex justify-center">
+                            <img id="lot-img" src="" alt="Oyuncu" onerror="handlePlayerImgError(this)" class="w-40 h-40 rounded-2xl object-cover bg-slate-950 border border-slate-700 shadow-lg">
+                        </div>
+                        <div class="md:col-span-8 space-y-2">
+                            <div class="flex items-center gap-2">
+                                <span id="lot-pos" class="px-2.5 py-0.5 rounded-lg bg-amber-400/20 text-amber-300 text-xs font-black">SG</span>
+                                <span id="lot-era" class="px-2.5 py-0.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold">1990s</span>
+                            </div>
+                            <h3 id="lot-name" class="text-2xl font-black text-white">Michael Jordan</h3>
+                            <p id="lot-meta" class="text-xs text-slate-400">Bulls • #23</p>
+                            <div class="pt-2 flex flex-wrap items-baseline gap-4">
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Güncel Teklif</div>
+                                    <div id="lot-bid" class="text-3xl font-black text-emerald-400">$10M</div>
+                                </div>
+                                <div>
+                                    <div class="text-[11px] text-slate-400">Lider</div>
+                                    <div id="lot-leader" class="text-sm font-extrabold text-amber-300">Başlangıç</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 pt-2">
+                        <button type="button" onclick="placeBid(1)" class="bid-btn px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">+$1M Teklif</button>
+                        <button type="button" onclick="placeBid(5)" class="bid-btn px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">+$5M Teklif</button>
+                        <button type="button" onclick="placeBid(15)" class="bid-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">+$15M Teklif</button>
+                        <button type="button" onclick="passLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lotu Geç</button>
+                        <button type="button" onclick="autoFillRemaining()" class="ml-auto px-4 py-2.5 rounded-xl bg-purple-500/80 hover:bg-purple-500 text-white font-bold text-xs">Kalanı Oto Doldur</button>
+                    </div>
+                </div>
+
+                <div id="managers-podium" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                <div class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-4 space-y-2">
+                    <div class="flex items-center justify-between text-xs font-extrabold">
+                        <span class="text-white">Kadrom</span>
+                        <span id="my-roster-count" class="text-amber-400">0 / 7</span>
+                    </div>
+                    <div id="my-roster-slots" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs"></div>
                 </div>
             </section>
 
             <!-- TAKTİK -->
-            <section id="tab-tactics" class="tab-section hidden rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-3">
+            <section id="tab-tactics" class="tab-section hidden rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-3">
                 <h2 class="text-lg font-extrabold text-white">Taktik Planı</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <button type="button" onclick="setTactic('pace')" class="p-4 rounded-xl bg-slate-950 border border-amber-400 text-left">
@@ -180,13 +264,13 @@
             </section>
 
             <!-- KADROLAR -->
-            <section id="tab-rosters" class="tab-section hidden rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
+            <section id="tab-rosters" class="tab-section hidden rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
                 <h2 class="text-lg font-extrabold text-white">Tüm Kadrolar</h2>
                 <div id="all-rosters-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
             </section>
 
             <!-- CANLI LİG -->
-            <section id="tab-league" class="tab-section hidden rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
+            <section id="tab-league" class="tab-section hidden rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-lg font-extrabold text-white">Canlı Lig Simülasyonu</h2>
                     <button type="button" onclick="simulateLeagueRound()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Haftayı Simüle Et</button>
@@ -195,20 +279,27 @@
             </section>
         </div>
 
-        <!-- Sağ Panel: Oda Sohbeti -->
-        <aside class="lg:col-span-4 rounded-2xl bg-slate-900/85 border border-slate-800 p-4 flex flex-col h-[540px]">
-            <div class="flex items-center justify-between pb-3 border-b border-slate-800">
-                <h3 class="text-sm font-extrabold text-white">Oda Sohbeti</h3>
-                <span id="chat-status" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Yerel</span>
-            </div>
-            <div id="chat-messages" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs"></div>
-            <form onsubmit="sendChatMessage(event)" class="flex gap-2 pt-2 border-t border-slate-800">
-                <input id="chat-input" type="text" maxlength="160" oninput="updateChatLimitUI()" placeholder="Mesaj yaz..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">Gönder</button>
-            </form>
-            <div class="flex items-center justify-between text-[10px] text-slate-500 pt-1.5 px-0.5">
-                <span>Max 160 karakter</span>
-                <span id="chat-char-count">0 / 160</span>
+        <!-- Sağ Alt Sabit Kompakt Oda Sohbeti -->
+        <aside class="lg:col-span-4">
+            <div id="chat-widget" class="lg:sticky lg:top-20 rounded-2xl bg-slate-900/90 backdrop-blur border border-slate-800 p-4 flex flex-col h-[500px] shadow-2xl">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+                    <h3 class="text-sm font-extrabold text-white">Oda Sohbeti</h3>
+                    <div class="flex items-center gap-1.5">
+                        <span id="chat-status" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Yerel</span>
+                        <button type="button" onclick="toggleChatMinimize()" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-bold text-slate-200">Küçült</button>
+                    </div>
+                </div>
+                <div id="chat-body" class="flex-1 flex flex-col min-h-0">
+                    <div id="chat-messages" class="flex-1 overflow-y-auto py-3 space-y-2.5 text-xs"></div>
+                    <form onsubmit="sendChatMessage(event)" class="flex gap-2 pt-2 border-t border-slate-800">
+                        <input id="chat-input" type="text" maxlength="160" oninput="updateChatLimitUI()" placeholder="Mesaj yaz..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">Gönder</button>
+                    </form>
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 pt-1.5 px-0.5">
+                        <span>Max 160 karakter</span>
+                        <span id="chat-char-count">0 / 160</span>
+                    </div>
+                </div>
             </div>
         </aside>
     </main>
@@ -243,6 +334,43 @@
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
 
+        // Gerçek fotoğraf URL'leri (ağ engeline düşerse SVG sahne fallback'ine geçer)
+        const BG_PHOTOS = {
+            court: [
+                "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80",
+                svgScene("#ea580c", "#1e293b", "COURT")
+            ],
+            car: [
+                "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80",
+                svgScene("#e11d48", "#0f172a", "NIGHT GT")
+            ],
+            scenery: [
+                "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80",
+                svgScene("#0d9488", "#0f172a", "HORIZON")
+            ],
+            motion: [
+                "https://images.unsplash.com/photo-1504450758481-7338bbe75c8e?auto=format&fit=crop&w=1920&q=80",
+                svgScene("#7c3aed", "#090d16", "ARENA")
+            ]
+        };
+
+        function svgScene(accent, base, label) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="${base}"/>
+                        <stop offset="60%" stop-color="${accent}" stop-opacity="0.35"/>
+                        <stop offset="100%" stop-color="#050814"/>
+                    </linearGradient>
+                </defs>
+                <rect width="1600" height="900" fill="url(#g)"/>
+                <circle cx="800" cy="450" r="240" fill="none" stroke="${accent}" stroke-opacity="0.35" stroke-width="6"/>
+                <line x1="0" y1="450" x2="1600" y2="450" stroke="${accent}" stroke-opacity="0.25" stroke-width="4"/>
+                <text x="800" y="470" text-anchor="middle" fill="#ffffff" fill-opacity="0.12" font-family="Arial,sans-serif" font-size="140" font-weight="900">${label}</text>
+            </svg>`;
+            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+        }
+
         const state = {
             myId: "local-host",
             myName: "",
@@ -262,6 +390,7 @@
             lastChatText: "",
             lastChatAt: 0,
             peerChatLimits: {},
+            chatMinimized: false,
             roomCode: null,
             isHost: false,
             serverRunning: false,
@@ -277,16 +406,22 @@
         function changeBackgroundTheme() {
             const theme = document.getElementById("bg-select")?.value || "court";
             state.bgTheme = theme;
-            const body = document.getElementById("app-body");
-            if (!body) return;
-            body.classList.remove("bg-theme-court", "bg-theme-car", "bg-theme-scenery", "bg-theme-motion", "court-bg");
-            const map = {
-                court: "bg-theme-court",
-                car: "bg-theme-car",
-                scenery: "bg-theme-scenery",
-                motion: "bg-theme-motion"
+            const layer = document.getElementById("motion-bg-layer");
+            if (!layer) return;
+            const [photoUrl, fallbackUrl] = BG_PHOTOS[theme] || BG_PHOTOS.court;
+            const probe = new Image();
+            probe.onload = () => {
+                if (state.bgTheme === theme) {
+                    layer.style.backgroundImage = `url("${photoUrl}")`;
+                }
             };
-            body.classList.add(map[theme] || "bg-theme-court");
+            probe.onerror = () => {
+                if (state.bgTheme === theme) {
+                    layer.style.backgroundImage = `url("${fallbackUrl}")`;
+                }
+            };
+            layer.style.backgroundImage = `url("${fallbackUrl}")`;
+            probe.src = photoUrl;
         }
 
         function getCombinedPool() {
@@ -306,19 +441,10 @@
             const pool = document.getElementById("custom-p-pool")?.value || "modern";
             const color = document.getElementById("custom-p-color")?.value || "#f59e0b";
 
-            const newPlayer = {
+            state.customPlayers.unshift({
                 id: "custom-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
-                nbaId,
-                name,
-                pos,
-                era: "Özel",
-                team,
-                num,
-                ovr,
-                color,
-                pool
-            };
-            state.customPlayers.unshift(newPlayer);
+                nbaId, name, pos, era: "Özel", team, num, ovr, color, pool
+            });
             document.getElementById("custom-p-name").value = "";
             document.getElementById("custom-p-nbaid").value = "";
             updatePoolCount();
@@ -334,19 +460,45 @@
             return filtered.length ? filtered : combined;
         }
 
+        function fillCustomPlayerFromRef(playerId) {
+            const p = PLAYER_POOL.find(item => item.id === playerId);
+            if (!p) return;
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setVal("custom-p-name", p.name);
+            setVal("custom-p-pos", p.pos);
+            setVal("custom-p-team", p.team);
+            setVal("custom-p-num", p.num);
+            setVal("custom-p-nbaid", p.nbaId || "");
+            setVal("custom-p-ovr", p.ovr);
+            setVal("custom-p-pool", p.pool || "modern");
+            setVal("custom-p-color", p.color || "#f59e0b");
+            showToast(`${p.name} (NBA ID: ${p.nbaId}) forma dolduruldu.`);
+        }
+        window.fillCustomPlayerFromRef = fillCustomPlayerFromRef;
+
+        function renderNbaIdReference() {
+            const wrap = document.getElementById("nba-id-reference-list");
+            if (!wrap) return;
+            const q = (document.getElementById("nba-ref-search")?.value || "").trim().toLowerCase();
+            const list = PLAYER_POOL.filter(p =>
+                !q || p.name.toLowerCase().includes(q) || String(p.nbaId).includes(q) || p.team.toLowerCase().includes(q)
+            );
+            wrap.innerHTML = list.map(p => `
+                <button type="button" onclick="fillCustomPlayerFromRef('${p.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left text-[11px]">
+                    <span class="font-bold text-slate-200 truncate">${p.name}</span>
+                    <span class="text-amber-400 font-mono ml-2 shrink-0">#${p.nbaId}</span>
+                </button>
+            `).join("");
+        }
+
         function sanitizeNickname(raw) {
             if (typeof raw !== "string") return "";
-            return raw
-                .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-                .replace(/\s+/g, " ")
-                .trimStart()
-                .slice(0, 16);
+            return raw.replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s+/g, " ").trimStart().slice(0, 16);
         }
 
         function getDisplayName() {
             const cleaned = sanitizeNickname(state.myName).trim();
-            if (cleaned.length < 2) return "Koç";
-            return cleaned;
+            return cleaned.length < 2 ? "Koç" : cleaned;
         }
 
         function playerAvatar(name, color, num) {
@@ -384,11 +536,7 @@
                 id: state.myId || "local-host",
                 name: getDisplayName(),
                 icon: state.myIcon || "🏀",
-                budget,
-                roster: [],
-                wins: 0,
-                losses: 0,
-                isAI: false
+                budget, roster: [], wins: 0, losses: 0, isAI: false
             }];
             if (!state.roomCode && state.mode === "4p_ai") {
                 list.push(
@@ -454,38 +602,22 @@
         function syncMyProfile() {
             const input = document.getElementById("my-name-input");
             const cleaned = sanitizeNickname(input ? input.value : "");
-            if (input && input.value !== cleaned) {
-                input.value = cleaned;
-            }
+            if (input && input.value !== cleaned) input.value = cleaned;
             state.myName = cleaned;
             ensureStateReady();
             const me = state.managers.find(m => m.id === state.myId);
-            if (me) {
-                me.name = getDisplayName();
-                me.icon = state.myIcon;
-            }
+            if (me) { me.name = getDisplayName(); me.icon = state.myIcon; }
             renderRoomPlayers();
-            renderAuctionUI();
             // Sadece sessiz profil senkronu — asla chat mesajı üretmez
             if (state.roomCode) {
                 broadcast({ type: "profile_sync", id: state.myId, name: getDisplayName(), icon: state.myIcon });
             }
         }
 
-        function updatePoolCount() {
-            const pool = document.getElementById("pool-select")?.value || "all";
-            const filtered = pool === "all" ? PLAYER_POOL : PLAYER_POOL.filter(p => p.pool === pool);
-            return filtered.length ? filtered : PLAYER_POOL;
-        }
-
         function broadcast(payload) {
             if (!state.serverRunning && !state.roomCode) return;
             if (state.isHost) {
-                state.connections.forEach(c => {
-                    if (c && c.open) {
-                        try { c.send(payload); } catch (e) {}
-                    }
-                });
+                state.connections.forEach(c => { if (c && c.open) { try { c.send(payload); } catch (e) {} } });
             } else if (state.hostConn && state.hostConn.open) {
                 try { state.hostConn.send(payload); } catch (e) {}
             }
@@ -508,26 +640,17 @@
             }
         }
 
-        function toggleServer() {
-            if (state.serverRunning) {
-                stopServer();
-            } else {
-                createRoom();
-            }
-        }
+        function toggleServer() { state.serverRunning ? stopServer() : createRoom(); }
 
         function stopServer() {
-            if (state.isHost) {
-                broadcast({ type: "room_closed" });
-            }
+            if (state.isHost) broadcast({ type: "room_closed" });
             cleanupRoom(state.isHost ? "Server durduruldu ve oda kapatıldı." : "Server bağlantısı kapatıldı.");
         }
 
         function createRoom() {
             if (state.roomCode && state.peer && !state.peer.destroyed) {
                 copyRoomCode();
-                showToast("Odan zaten açık! Kod panoya kopyalandı.");
-                return;
+                return showToast("Odan zaten açık! Kod panoya kopyalandı.");
             }
             const code = Math.random().toString(36).substring(2, 8).toUpperCase();
             const peer = new Peer("hoopbid-" + code);
@@ -540,16 +663,7 @@
             peer.on("open", id => {
                 state.myId = id;
                 const budget = Number(document.getElementById("budget-input")?.value) || 300;
-                state.managers = [{
-                    id,
-                    name: getDisplayName(),
-                    icon: state.myIcon,
-                    budget,
-                    roster: [],
-                    wins: 0,
-                    losses: 0,
-                    isAI: false
-                }];
+                state.managers = [{ id, name: getDisplayName(), icon: state.myIcon, budget, roster: [], wins: 0, losses: 0, isAI: false }];
                 document.getElementById("room-code-box").classList.remove("hidden");
                 document.getElementById("room-code-text").textContent = code;
                 document.getElementById("chat-status").textContent = "Online";
@@ -597,21 +711,12 @@
             });
         }
 
-        function handleRoomData(data) {
+        function handleRoomData(data, conn) {
             if (!data || !data.type) return;
             if (data.type === "join_request" && state.isHost) {
                 const budget = Number(document.getElementById("budget-input")?.value) || 300;
                 if (!state.managers.some(m => m.id === data.id)) {
-                    state.managers.push({
-                        id: data.id,
-                        name: data.name || "Rakip Koç",
-                        icon: data.icon || "🏀",
-                        budget,
-                        roster: [],
-                        wins: 0,
-                        losses: 0,
-                        isAI: false
-                    });
+                    state.managers.push({ id: data.id, name: data.name || "Rakip Koç", icon: data.icon || "🏀", budget, roster: [], wins: 0, losses: 0, isAI: false });
                 }
                 renderRoomPlayers();
                 broadcast({ type: "managers_sync", managers: state.managers });
@@ -731,20 +836,14 @@
             state.timerSec = Number(document.getElementById("timer-input")?.value) || 20;
             state.timerLeft = state.timerSec;
             state.phase = "auction";
-
             switchTab("auction");
             renderAuctionUI();
             startAuctionTimer();
-
             broadcast({
                 type: "start_game",
-                deck: state.deck,
-                lotIdx: state.lotIdx,
-                currentBid: state.currentBid,
-                highBidderId: state.highBidderId,
-                managers: state.managers,
-                timerSec: state.timerSec,
-                timerLeft: state.timerLeft
+                deck: state.deck, lotIdx: state.lotIdx, currentBid: state.currentBid,
+                highBidderId: state.highBidderId, managers: state.managers,
+                timerSec: state.timerSec, timerLeft: state.timerLeft
             });
         }
 
@@ -761,15 +860,11 @@
                     renderAuctionUI();
                     broadcast({
                         type: "bid_update",
-                        currentBid: state.currentBid,
-                        highBidderId: state.highBidderId,
-                        timerLeft: state.timerLeft,
-                        managers: state.managers
+                        currentBid: state.currentBid, highBidderId: state.highBidderId,
+                        timerLeft: state.timerLeft, managers: state.managers
                     });
                 }
             }, 1000);
-
-            // 1v1 modda veya online odada AI botlar asla teklif vermez
             if (!state.roomCode && state.mode === "4p_ai") {
                 state.aiHandle = setInterval(aiMaybeBid, 1800);
             }
@@ -809,18 +904,14 @@
                 if (bidder.id === state.myId) showToast("Kalan slotlar için bütçe rezervi yetersiz!");
                 return;
             }
-
             state.currentBid = nextBid;
             state.highBidderId = bidder.id;
             state.timerLeft = Math.max(state.timerLeft, 8);
             renderAuctionUI();
-
             broadcast({
                 type: "bid_update",
-                currentBid: state.currentBid,
-                highBidderId: state.highBidderId,
-                timerLeft: state.timerLeft,
-                managers: state.managers
+                currentBid: state.currentBid, highBidderId: state.highBidderId,
+                timerLeft: state.timerLeft, managers: state.managers
             });
         }
 
@@ -868,14 +959,8 @@
                 switchTab("league");
                 return;
             }
-
             renderAuctionUI();
-            broadcast({
-                type: "lot_sold",
-                deck: state.deck,
-                managers: state.managers,
-                lotIdx: state.lotIdx
-            });
+            broadcast({ type: "lot_sold", deck: state.deck, managers: state.managers, lotIdx: state.lotIdx });
         }
 
         function autoFillRemaining() {
@@ -900,9 +985,7 @@
             ensureStateReady();
             const player = state.deck[state.lotIdx] || PLAYER_POOL[0];
             const lotCounter = document.getElementById("lot-counter");
-            if (lotCounter) {
-                lotCounter.textContent = `Lot ${Math.min(state.lotIdx + 1, state.deck.length || 1)} / ${state.deck.length || 24}`;
-            }
+            if (lotCounter) lotCounter.textContent = `Lot ${Math.min(state.lotIdx + 1, state.deck.length || 1)} / ${state.deck.length || 24}`;
             const img = document.getElementById("lot-img");
             if (img) {
                 img.dataset.fallbackApplied = "0";
@@ -921,11 +1004,9 @@
             if (lotMeta) lotMeta.textContent = `${player.team} • #${player.num}`;
             const lotBid = document.getElementById("lot-bid");
             if (lotBid) lotBid.textContent = `$${state.currentBid}M`;
-
             const leader = state.managers.find(m => m.id === state.highBidderId);
             const lotLeader = document.getElementById("lot-leader");
             if (lotLeader) lotLeader.textContent = leader ? `${leader.icon} ${leader.name}` : "Başlangıç";
-
             const lotTimerText = document.getElementById("lot-timer-text");
             if (lotTimerText) lotTimerText.textContent = `${state.timerLeft} sn`;
             const pct = Math.max(0, Math.min(100, (state.timerLeft / (state.timerSec || 20)) * 100));
@@ -955,18 +1036,25 @@
             if (myRosterCount) myRosterCount.textContent = `${(me?.roster || []).length} / 7`;
             const slots = document.getElementById("my-roster-slots");
             if (slots) {
-                if (!me || !me.roster.length) {
-                    slots.innerHTML = '<div class="text-slate-500">Henüz oyuncu alınmadı.</div>';
-                } else {
-                    slots.innerHTML = me.roster.map(p => `
-                        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-                            <span class="font-bold text-white">${p.pos} • ${p.name}</span>
-                            <span class="text-amber-400 font-bold">$${p.paid}M</span>
-                        </div>
-                    `).join("");
-                }
+                slots.innerHTML = (!me || !me.roster.length)
+                    ? '<div class="text-slate-500">Henüz oyuncu alınmadı.</div>'
+                    : me.roster.map(p => `<div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-950 border border-slate-800"><span class="font-bold text-white">${p.pos} • ${p.name}</span><span class="text-amber-400 font-bold">$${p.paid}M</span></div>`).join("");
             }
         }
+
+        function toggleChatMinimize() {
+            state.chatMinimized = !state.chatMinimized;
+            const body = document.getElementById("chat-body");
+            const widget = document.getElementById("chat-widget");
+            if (body) body.classList.toggle("hidden", state.chatMinimized);
+            if (widget) widget.classList.toggle("h-[500px]", !state.chatMinimized);
+        }
+
+        function getDisplayNameFromRaw(raw) {
+            const cleaned = sanitizeNickname(raw).trim();
+            return cleaned.length >= 2 ? cleaned : "Koç";
+        }
+
         function sanitizeChatPayload(msg) {
             if (!msg || typeof msg.text !== "string") return null;
             const text = msg.text.replace(/\s+/g, " ").trim().slice(0, 160);
@@ -979,25 +1067,14 @@
             };
         }
 
-        function getDisplayNameFromRaw(raw) {
-            const cleaned = sanitizeNickname(raw).trim();
-            return cleaned.length >= 2 ? cleaned : "Koç";
-        }
-
         function isChatAllowedForPeer(peerKey, msg) {
             const now = Date.now();
             const key = String(peerKey || "unknown");
             const bucket = state.peerChatLimits[key] || { timestamps: [], lastText: "", lastAt: 0 };
             bucket.timestamps = bucket.timestamps.filter(t => now - t < 6000);
-            if (bucket.timestamps.length >= 4) {
-                state.peerChatLimits[key] = bucket;
-                return false;
-            }
+            if (bucket.timestamps.length >= 4) { state.peerChatLimits[key] = bucket; return false; }
             const normText = (msg && typeof msg.text === "string" ? msg.text : "").replace(/\s+/g, " ").trim().toLowerCase();
-            if (normText && bucket.lastText === normText && now - bucket.lastAt < 4000) {
-                state.peerChatLimits[key] = bucket;
-                return false;
-            }
+            if (normText && bucket.lastText === normText && now - bucket.lastAt < 4000) { state.peerChatLimits[key] = bucket; return false; }
             bucket.timestamps.push(now);
             bucket.lastText = normText;
             bucket.lastAt = now;
@@ -1019,27 +1096,16 @@
             const input = document.getElementById("chat-input");
             const text = (input?.value || "").replace(/\s+/g, " ").trim();
             if (!text) return;
-            if (text.length > 160) {
-                return showToast("Mesaj en fazla 160 karakter olabilir.");
-            }
+            if (text.length > 160) return showToast("Mesaj en fazla 160 karakter olabilir.");
             const now = Date.now();
             state.chatTimestamps = state.chatTimestamps.filter(t => now - t < 6000);
-            if (state.chatTimestamps.length >= 4) {
-                return showToast("Çok hızlı mesaj atıyorsun, biraz bekle.");
-            }
-            if (state.lastChatText === text.toLowerCase() && now - state.lastChatAt < 4000) {
-                return showToast("Aynı mesajı üst üste spamlayamazsın.");
-            }
+            if (state.chatTimestamps.length >= 4) return showToast("Çok hızlı mesaj atıyorsun, biraz bekle.");
+            if (state.lastChatText === text.toLowerCase() && now - state.lastChatAt < 4000) return showToast("Aynı mesajı üst üste spamlayamazsın.");
             state.chatTimestamps.push(now);
             state.lastChatText = text.toLowerCase();
             state.lastChatAt = now;
 
-            const msg = {
-                sender: getDisplayName(),
-                icon: state.myIcon,
-                text: text.slice(0, 160),
-                time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-            };
+            const msg = { sender: getDisplayName(), icon: state.myIcon, text: text.slice(0, 160), time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) };
             state.chat.push(msg);
             if (state.chat.length > 150) state.chat.shift();
             input.value = "";
@@ -1063,10 +1129,7 @@
             wrap.scrollTop = wrap.scrollHeight;
         }
 
-        function setTactic(tactic) {
-            state.tactic = tactic;
-            showToast("Taktik güncellendi: " + tactic.toUpperCase());
-        }
+        function setTactic(tactic) { state.tactic = tactic; showToast("Taktik güncellendi: " + tactic.toUpperCase()); }
 
         function renderAllRosters() {
             ensureStateReady();
@@ -1079,9 +1142,7 @@
                         <span class="text-xs font-bold text-emerald-400">$${m.budget}M</span>
                     </div>
                     <div class="space-y-1 text-xs text-slate-300">
-                        ${(m.roster || []).length
-                            ? m.roster.map(p => `<div class="flex justify-between"><span>${p.pos} • ${p.name}</span><span class="text-amber-400">$${p.paid}M</span></div>`).join("")
-                            : '<div class="text-slate-500">Henüz oyuncu yok.</div>'}
+                        ${(m.roster || []).length ? m.roster.map(p => `<div class="flex justify-between"><span>${p.pos} • ${p.name}</span><span class="text-amber-400">$${p.paid}M</span></div>`).join("") : '<div class="text-slate-500">Henüz oyuncu yok.</div>'}
                     </div>
                 </div>
             `).join("");
@@ -1117,9 +1178,7 @@
 
         window.addEventListener("beforeunload", e => {
             if (state.roomCode || state.phase === "auction") {
-                if (state.isHost) {
-                    try { broadcast({ type: "room_closed" }); } catch (err) {}
-                }
+                if (state.isHost) { try { broadcast({ type: "room_closed" }); } catch (err) {} }
                 e.preventDefault();
                 e.returnValue = "";
             }
@@ -1128,6 +1187,7 @@
         ensureStateReady();
         changeBackgroundTheme();
         renderIconPicker();
+        renderNbaIdReference();
         updateServerButtonUI();
         renderRoomPlayers();
         renderAuctionUI();
@@ -1136,4 +1196,4 @@
         updateChatLimitUI();
     </script>
 </body>
-</html>
+</html></selection-tag>
