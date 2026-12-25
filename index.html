@@ -1,23 +1,262 @@
-<!-- ... existing code ... -->
-            <nav class="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-950/90 border border-amber-400/25 shadow-2xl">
-                <button type="button" data-tab="lobby" onclick="switchTab('lobby')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950 shadow-lg">🏠 Lobi</button>
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NBA DRAFT ARENA 2026 — 3D Draft, Lig & Gösteri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #060913;
+            --accent-amber: #fbbf24;
+            --accent-emerald: #10b981;
+            --accent-sky: #38bdf8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-primary);
+            color: #f8fafc;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        /* Hareketli Arka Plan Katmanı */
+        #motion-bg-layer {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.45s ease, filter 0.45s ease, transform 0.6s ease;
+        }
+        #motion-bg-layer.bg-animated {
+            animation: bgKenBurns 24s ease-in-out infinite alternate;
+        }
+        @keyframes bgKenBurns {
+            0% { transform: scale(1) translate3d(0, 0, 0); }
+            50% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
+            100% { transform: scale(1.03) translate3d(1.5%, 1%, 0); }
+        }
+        #motion-bg-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(251, 191, 36, 0.14), transparent 42%),
+                radial-gradient(circle at 82% 18%, rgba(56, 189, 248, 0.14), transparent 45%),
+                linear-gradient(180deg, rgba(6, 9, 19, 0.72) 0%, rgba(6, 9, 19, 0.92) 100%);
+            pointer-events: none;
+        }
+
+        /* 3D Cam Paneller & Kartlar */
+        .glass-3d {
+            background: linear-gradient(160deg, rgba(15, 23, 42, 0.92), rgba(2, 6, 23, 0.95));
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+        .court-3d-stage {
+            perspective: 1200px;
+        }
+        .court-3d-board {
+            transform: rotateX(15deg) translateZ(0);
+            transform-style: preserve-3d;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+            background:
+                radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.12), transparent 58%),
+                repeating-linear-gradient(90deg, rgba(245, 158, 11, 0.05) 0px, rgba(245, 158, 11, 0.05) 38px, rgba(15, 23, 42, 0.45) 38px, rgba(15, 23, 42, 0.45) 76px),
+                linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(9, 13, 26, 0.97));
+            box-shadow: 0 32px 70px -20px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(251, 191, 36, 0.25);
+        }
+        .court-3d-stage:hover .court-3d-board {
+            transform: rotateX(8deg) translateZ(8px);
+        }
+        .draft-card-3d {
+            animation: draftCardPop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        }
+        .draft-card-3d:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 38px -12px rgba(251, 191, 36, 0.35);
+        }
+        @keyframes draftCardPop {
+            0% { opacity: 0; transform: translateY(20px) rotateX(18deg) scale(0.94); }
+            100% { opacity: 1; transform: translateY(0) rotateX(0deg) scale(1); }
+        }
+        .slot-3d {
+            transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .slot-3d:hover {
+            transform: translateY(-4px) translateZ(14px);
+        }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100">
+    <!-- Hareketli Arka Plan -->
+    <div id="motion-bg-layer" class="bg-animated"></div>
+    <div id="motion-bg-overlay"></div>
+
+    <!-- NBA Draft Banner -->
+    <div id="draft-pick-banner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-2xl rounded-3xl glass-3d border-amber-400/70 p-4 shadow-2xl transition-all">
+        <div class="flex items-center gap-4">
+            <img id="draft-banner-img" src="" alt="" onerror="handlePlayerImgError(this)" class="w-16 h-16 rounded-2xl object-cover bg-slate-900 border border-amber-400/50 shrink-0">
+            <div class="min-w-0 flex-1">
+                <div id="draft-banner-eyebrow" class="text-[11px] font-black uppercase tracking-widest text-amber-400">WITH THE #1 PICK</div>
+                <div id="draft-banner-title" class="text-lg sm:text-xl font-black text-white truncate">Oyuncu Seçildi</div>
+                <div id="draft-banner-sub" class="text-xs text-slate-300 truncate">Takım • Pozisyon • OVR</div>
+            </div>
+            <button type="button" onclick="closeDraftBanner()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">Kapat</button>
+        </div>
+    </div>
+
+    <!-- Toast Bildirimi -->
+    <div id="toast-box" class="hidden fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl bg-amber-400 text-slate-950 font-extrabold text-xs px-4 py-3 shadow-2xl border border-amber-200"></div>
+
+    <!-- Üst Bar -->
+    <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
+        <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-slate-950 flex items-center justify-center font-black text-xl shadow-lg">🏀</div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black tracking-tight text-white text-base sm:text-lg">NBA DRAFT ARENA</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400/20 text-amber-300 border border-amber-400/40">2026 3D</span>
+                    </div>
+                    <p class="text-[11px] text-slate-400 hidden sm:block">3D Draft • Ayrı Kadrolar • Fikstürlü Lig • Gösteri Maçı</p>
+                </div>
+            </div>
+
+            <!-- Segmented Glass Menü -->
+            <nav class="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-900/90 border border-slate-800">
+                <button type="button" data-tab="lobby" onclick="switchTab('lobby')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950">🏠 Lobi</button>
                 <button type="button" data-tab="auction" onclick="switchTab('auction')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">⚡ 3D Draft</button>
                 <button type="button" data-tab="tactics" onclick="switchTab('tactics')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">🧠 Taktik</button>
                 <button type="button" data-tab="rosters" onclick="switchTab('rosters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">👥 Kadrolar</button>
                 <button type="button" data-tab="league" onclick="switchTab('league')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">🏆 Lig</button>
                 <button type="button" data-tab="exhibition" onclick="switchTab('exhibition')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">🎮 Gösteri</button>
                 <button type="button" data-tab="profile" onclick="switchTab('profile')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">👤 Profil</button>
-                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" class="ml-0.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 text-amber-300 hover:bg-slate-700" title="Ses Efektleri">🔊</button>
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700" title="Ses Efektleri">🔊</button>
             </nav>
-<!-- ... existing code ... -->
+        </div>
+    </header>
+
+    <!-- Ana Grid -->
+    <main class="max-w-[1440px] mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <div class="lg:col-span-9 space-y-5">
+
+            <!-- LOBİ -->
+            <section id="tab-lobby" class="tab-section glass-3d rounded-3xl p-6 space-y-6">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">KOÇ MERKEZİ</div>
+                        <h1 class="text-2xl font-black text-white">Oda, Mod & Havuz Ayarları</h1>
+                    </div>
+                    <span id="pool-count-badge" class="px-3 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/40 text-xs font-black text-amber-300">Havuz: Yükleniyor...</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Koç Adın</label>
+                        <input id="coach-name-input" type="text" value="Koç" oninput="syncMyProfile()" placeholder="Koç adını yaz..." class="w-full px-4 py-2.5 rounded-2xl bg-slate-950/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1.5">Profil İkonu</label>
+                        <div id="icon-picker" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="text-xs font-bold text-slate-300 mb-2">Oyun Modu Seç</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                        <button type="button" data-mode="draft_2026" onclick="selectModeCard('draft_2026')" class="mode-card p-4 rounded-2xl bg-slate-950 border-2 border-amber-400 text-left transition-all">
+                            <div class="text-lg">🌟</div>
+                            <div class="font-black text-sm text-amber-300 mt-1">NBA 2026 3D Draft</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">5'li sabit kart, 12 kişilik kadro</div>
+                        </button>
+                        <button type="button" data-mode="ai4" onclick="selectModeCard('ai4')" class="mode-card p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left transition-all">
+                            <div class="text-lg">🤖</div>
+                            <div class="font-black text-sm text-white mt-1">4 Kişilik AI</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">3 efsane koça karşı açık artırma</div>
+                        </button>
+                        <button type="button" data-mode="1v1" onclick="selectModeCard('1v1')" class="mode-card p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left transition-all">
+                            <div class="text-lg">⚔️</div>
+                            <div class="font-black text-sm text-white mt-1">1v1 Müzayede</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Bire bir teklif masası</div>
+                        </button>
+                        <button type="button" data-mode="blitz" onclick="selectModeCard('blitz')" class="mode-card p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left transition-all">
+                            <div class="text-lg">⚡</div>
+                            <div class="font-black text-sm text-white mt-1">Hızlı Blitz</div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">10 sn seri teklif modu</div>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Arka Plan</label>
+                        <select id="bg-theme-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <option value="court_1" selected>NBA Arena Sahası</option>
+                            <option value="neon_city">Neon Gece Şehri</option>
+                            <option value="championship">Şampiyonluk Parkesi</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Oyuncu Havuzu</label>
+                        <select id="pool-filter-select" onchange="changePoolFilter()" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                            <option value="all" selected>Tüm Dönemler (Historic + 2026)</option>
+                            <option value="legends">Efsaneler (Show Historic)</option>
+                            <option value="modern">2025–26 & Draft Yıldızları</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Bütçe ($M)</label>
+                        <input id="budget-input" type="number" value="180" min="60" max="500" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 mb-1">Lot Süresi (sn)</label>
+                        <input id="duration-input" type="number" value="15" min="8" max="60" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-800/80">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="createRoomCode()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs">Yeni Oda Kur</button>
+                        <input id="room-code-input" type="text" placeholder="ODA KODU" class="w-28 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold uppercase text-white">
+                        <button type="button" onclick="joinRoomCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Katıl</button>
+                    </div>
+                    <button type="button" id="start-main-btn" onclick="startSelectedMode()" class="px-6 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-sm shadow-xl">NBA 2026 3D Draft'ı Başlat</button>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-950/70 border border-slate-800">
+                    <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+                        <span>ODADAKİ OYUNCULAR</span>
+                        <span id="room-players-count" class="text-emerald-400">1 KİŞİ</span>
+                    </div>
+                    <div id="room-players-list" class="flex flex-wrap gap-2"></div>
+                </div>
+            </section>
+
+            <!-- 3D DRAFT & MÜZAYEDE ARENASI -->
+            <section id="tab-auction" class="tab-section hidden glass-3d rounded-3xl p-5 sm:p-6 space-y-5">
+                <div id="auction-content"></div>
+            </section>
+
             <!-- TAKTİK -->
-            <section id="tab-tactics" class="tab-section hidden ui-3d-panel rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur border border-amber-400/30 p-6 space-y-5">
+            <section id="tab-tactics" class="tab-section hidden glass-3d rounded-3xl p-6 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">KOÇ MASASI</div>
                         <h2 class="text-xl font-black text-white">Gelişmiş Taktik Planı</h2>
                     </div>
-                    <span id="tactic-rating-badge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">Kimya: 82 • Hücum: 85</span>
+                    <span id="tactic-rating-badge" class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-xs font-black text-emerald-300">Kimya: 86 • Hücum: 89</span>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     <button type="button" data-tactic="pace" onclick="setTactic('pace')" class="tactic-btn p-4 rounded-2xl bg-slate-950 border border-amber-400 text-left transition-all">
@@ -67,23 +306,29 @@
             </section>
 
             <!-- KADROLAR -->
-            <section id="tab-rosters" class="tab-section hidden ui-3d-panel rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur border border-slate-800 p-6 space-y-4">
+            <section id="tab-rosters" class="tab-section hidden glass-3d rounded-3xl p-6 space-y-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="text-xl font-black text-white">Ayrı Kadrolar (Draft & Lig)</h2>
-                    <button type="button" onclick="copyDraftToLeagueRoster()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Draft Kadrosunu Lige Kopyala</button>
+                    <div>
+                        <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">AYRI KADRO YÖNETİMİ</div>
+                        <h2 class="text-xl font-black text-white">Draft & Lig Kadroları</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="autoDraftLeagueRoster()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lig Kadrosunu Bağımsız Kur</button>
+                        <button type="button" onclick="copyDraftToLeagueRoster()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Draft'ı Lige Kopyala</button>
+                    </div>
                 </div>
                 <div id="all-rosters-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
             </section>
 
             <!-- CANLI LİG -->
-            <section id="tab-league" class="tab-section hidden ui-3d-panel rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur border border-emerald-400/30 p-6 space-y-5">
+            <section id="tab-league" class="tab-section hidden glass-3d rounded-3xl p-6 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div class="text-[10px] font-black uppercase tracking-widest text-emerald-400">NBA 2026 SEZONU</div>
                         <h2 class="text-xl font-black text-white">Fikstürlü Canlı Lig</h2>
                     </div>
                     <div class="flex items-center gap-2">
-                        <button type="button" onclick="autoDraftLeagueRoster()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lig Kadrosunu Otomatik Kur</button>
+                        <button type="button" onclick="autoDraftLeagueRoster()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lig Kadrosu Kur</button>
                         <button type="button" onclick="simulateLeagueRound()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Haftayı Simüle Et</button>
                     </div>
                 </div>
@@ -95,14 +340,14 @@
             </section>
 
             <!-- GÖSTERİ MAÇI (EXHIBITION) -->
-            <section id="tab-exhibition" class="tab-section hidden ui-3d-panel rounded-3xl bg-gradient-to-b from-slate-900/95 to-slate-950/95 backdrop-blur border border-sky-400/35 p-6 space-y-5">
+            <section id="tab-exhibition" class="tab-section hidden glass-3d rounded-3xl p-6 space-y-5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <div class="text-[10px] font-black uppercase tracking-widest text-sky-400">EXHIBITION SHOWCASE</div>
                         <h2 class="text-xl font-black text-white">Gösteri Maçı</h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <select id="exhibition-roster-source" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                        <select id="exhibition-roster-source" onchange="renderExhibitionReady()" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
                             <option value="draft">Draft Kadrom</option>
                             <option value="league">Lig Kadrom</option>
                         </select>
@@ -115,16 +360,119 @@
                         <button type="button" onclick="playExhibitionMatch()" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">Maçı Başlat</button>
                     </div>
                 </div>
-                <div id="exhibition-result-box" class="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 text-center space-y-3">
-                    <div class="text-xs text-slate-400">Kadro kaynağını ve rakibi seçip <b class="text-sky-300">Maçı Başlat</b> butonuna bas.</div>
+                <div id="exhibition-result-box" class="p-5 rounded-2xl bg-slate-950/90 border border-slate-800 text-center space-y-3"></div>
+            </section>
+
+            <!-- PROFİL & KAYITLI DRAFTLAR -->
+            <section id="tab-profile" class="tab-section hidden glass-3d rounded-3xl p-6 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div id="profile-avatar-box" class="w-14 h-14 rounded-2xl bg-amber-400/20 border border-amber-400/50 flex items-center justify-center text-3xl">🏀</div>
+                        <div>
+                            <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">KOÇ PROFİLİ</div>
+                            <h2 id="profile-coach-name" class="text-xl font-black text-white">Koç</h2>
+                        </div>
+                    </div>
+                    <button type="button" onclick="saveCurrentDraft()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Mevcut Draft'ı Kaydet</button>
+                </div>
+                <div id="profile-stats-grid" class="grid grid-cols-3 gap-3"></div>
+                <div class="space-y-2">
+                    <h3 class="text-xs font-black uppercase tracking-wider text-amber-300">Kayıtlı Draft Kadroları</h3>
+                    <div id="saved-drafts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </div>
             </section>
-<!-- ... existing code ... -->
+        </div>
+
+        <!-- Sağ Panel: Oda Sohbeti -->
+        <aside class="lg:col-span-3 glass-3d rounded-3xl p-4 space-y-3 sticky top-20">
+            <div class="flex items-center justify-between">
+                <span class="text-sm font-black text-white">Oda Sohbeti</span>
+                <span class="px-2 py-0.5 rounded-lg bg-slate-800 text-[10px] font-bold text-emerald-300">Yerel</span>
+            </div>
+            <div id="chat-messages" class="h-80 overflow-y-auto custom-scroll space-y-2 pr-1 text-xs"></div>
+            <div class="flex gap-2">
+                <input id="chat-input" type="text" maxlength="160" onkeydown="if(event.key==='Enter')sendChatMessage()" placeholder="Mesaj yaz..." class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400">
+                <button type="button" onclick="sendChatMessage()" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Gönder</button>
+            </div>
+        </aside>
+    </main>
+
+    <script>
+        // SVG Forma / Headshot Yedek Görseli
+        function getFallbackJerseyDataUrl(name, pos) {
+            const initials = (name || "NBA").split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180"><rect width="240" height="180" fill="#0f172a"/><circle cx="120" cy="70" r="36" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/><text x="120" y="81" text-anchor="middle" fill="#fbbf24" font-family="Inter,Arial,sans-serif" font-size="28" font-weight="900">${initials}</text><text x="120" y="140" text-anchor="middle" fill="#94a3b8" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="800">${pos || "NBA"}</text></svg>`;
+            return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+        }
+        function getPlayerPhotoUrl(player) {
+            if (player && player.nbaId) {
+                return `https://cdn.nba.com/headshots/nba/latest/1040x760/${player.nbaId}.png`;
+            }
+            return getFallbackJerseyDataUrl(player?.name, player?.pos);
+        }
+        function handlePlayerImgError(img) {
+            if (!img || img.dataset.fallbackApplied) return;
+            img.dataset.fallbackApplied = "1";
+            img.src = getFallbackJerseyDataUrl(img.dataset.name || "NBA", img.dataset.pos || "NBA");
+        }
+        window.handlePlayerImgError = handlePlayerImgError;
+
+        // Doğrulanmış Oyuncu Havuzu (Historic + 2026)
+        const PLAYER_POOL = [
+            { id: "p1", nbaId: 1630162, name: "Anthony Edwards", pos: "SG", team: "Minnesota Timberwolves", ovr: 94, era: "modern", price: 42 },
+            { id: "p2", nbaId: 1628983, name: "Shai Gilgeous-Alexander", pos: "PG", team: "Oklahoma City Thunder", ovr: 96, era: "modern", price: 48 },
+            { id: "p3", nbaId: 1629029, name: "Luka Doncic", pos: "PG", team: "Los Angeles Lakers", ovr: 96, era: "modern", price: 48 },
+            { id: "p4", nbaId: 203999, name: "Nikola Jokic", pos: "C", team: "Denver Nuggets", ovr: 98, era: "modern", price: 52 },
+            { id: "p5", nbaId: 203507, name: "Giannis Antetokounmpo", pos: "PF", team: "Miami Heat", ovr: 97, era: "modern", price: 50 },
+            { id: "p6", nbaId: 1641705, name: "Victor Wembanyama", pos: "C", team: "San Antonio Spurs", ovr: 95, era: "modern", price: 46 },
+            { id: "p7", nbaId: 201939, name: "Stephen Curry", pos: "PG", team: "Golden State Warriors", ovr: 96, era: "modern", price: 45 },
+            { id: "p8", nbaId: 1628369, name: "Jayson Tatum", pos: "SF", team: "Boston Celtics", ovr: 95, era: "modern", price: 46 },
+            { id: "p9", nbaId: 1628378, name: "Donovan Mitchell", pos: "SG", team: "Cleveland Cavaliers", ovr: 92, era: "modern", price: 39 },
+            { id: "p10", nbaId: 1629027, name: "Trae Young", pos: "PG", team: "Atlanta Hawks", ovr: 90, era: "modern", price: 35 },
+            { id: "p11", nbaId: 1629630, name: "Ja Morant", pos: "PG", team: "Memphis Grizzlies", ovr: 91, era: "modern", price: 37 },
+            { id: "p12", nbaId: 1630163, name: "LaMelo Ball", pos: "PG", team: "Minnesota Timberwolves", ovr: 89, era: "modern", price: 33 },
+            { id: "p13", nbaId: 1627759, name: "Jaylen Brown", pos: "SF", team: "Boston Celtics", ovr: 92, era: "modern", price: 38 },
+            { id: "p14", nbaId: 1628973, name: "Jalen Brunson", pos: "PG", team: "New York Knicks", ovr: 93, era: "modern", price: 41 },
+            { id: "p15", nbaId: 1631094, name: "Paolo Banchero", pos: "PF", team: "Orlando Magic", ovr: 90, era: "modern", price: 35 },
+            { id: "p16", nbaId: 203954, name: "Joel Embiid", pos: "C", team: "Philadelphia 76ers", ovr: 95, era: "modern", price: 45 },
+            { id: "p17", nbaId: 1626164, name: "Devin Booker", pos: "SG", team: "Phoenix Suns", ovr: 93, era: "modern", price: 40 },
+            { id: "p18", nbaId: 201142, name: "Kevin Durant", pos: "PF", team: "Houston Rockets", ovr: 95, era: "modern", price: 44 },
+            { id: "p19", nbaId: 2544, name: "LeBron James", pos: "SF", team: "Los Angeles Lakers", ovr: 96, era: "legends", price: 46 },
+            { id: "p20", nbaId: 893, name: "Michael Jordan", pos: "SG", team: "Chicago Bulls", ovr: 99, era: "legends", price: 58 },
+            { id: "p21", nbaId: 977, name: "Kobe Bryant", pos: "SG", team: "Los Angeles Lakers", ovr: 98, era: "legends", price: 55 },
+            { id: "p22", nbaId: 76003, name: "Magic Johnson", pos: "PG", team: "Los Angeles Lakers", ovr: 97, era: "legends", price: 52 },
+            { id: "p23", nbaId: 1495, name: "Tim Duncan", pos: "PF", team: "San Antonio Spurs", ovr: 97, era: "legends", price: 50 },
+            { id: "p24", nbaId: 406, name: "Shaquille O'Neal", pos: "C", team: "Los Angeles Lakers", ovr: 98, era: "legends", price: 54 },
+            { id: "p25", nbaId: 1717, name: "Dirk Nowitzki", pos: "PF", team: "Dallas Mavericks", ovr: 95, era: "legends", price: 44 },
+            { id: "p26", nbaId: 951, name: "Ray Allen", pos: "SG", team: "Boston Celtics", ovr: 92, era: "legends", price: 37 },
+            { id: "p27", nbaId: 708, name: "Kevin Garnett", pos: "PF", team: "Minnesota Timberwolves", ovr: 96, era: "legends", price: 46 },
+            { id: "p28", nbaId: 2548, name: "Dwyane Wade", pos: "SG", team: "Miami Heat", ovr: 95, era: "legends", price: 44 },
+            { id: "p29", nbaId: 947, name: "Allen Iverson", pos: "PG", team: "Philadelphia 76ers", ovr: 94, era: "legends", price: 42 },
+            { id: "p30", nbaId: 200746, name: "LaMarcus Aldridge", pos: "C", team: "Portland Trail Blazers", ovr: 88, era: "legends", price: 30 }
+        ];
+
+        const FC_SLOT_META = {
+            PG: { label: "PG", title: "Oyun Kurucu", pos: "PG", isBench: false },
+            SG: { label: "SG", title: "Şutör Gard", pos: "SG", isBench: false },
+            SF: { label: "SF", title: "Kısa Forvet", pos: "SF", isBench: false },
+            PF: { label: "PF", title: "Uzun Forvet", pos: "PF", isBench: false },
+            C:  { label: "C",  title: "Pivot", pos: "C", isBench: false },
+            B1: { label: "Y1", title: "Yedek 1", pos: "ANY", isBench: true },
+            B2: { label: "Y2", title: "Yedek 2", pos: "ANY", isBench: true },
+            B3: { label: "Y3", title: "Yedek 3", pos: "ANY", isBench: true },
+            B4: { label: "Y4", title: "Yedek 4", pos: "ANY", isBench: true },
+            B5: { label: "Y5", title: "Yedek 5", pos: "ANY", isBench: true },
+            B6: { label: "Y6", title: "Yedek 6", pos: "ANY", isBench: true },
+            B7: { label: "Y7", title: "Yedek 7", pos: "ANY", isBench: true }
+        };
+
+        const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
+
         const state = {
             myId: "me",
             myName: "Koç",
             myIcon: "🏀",
-            mode: "1v1",
+            mode: "draft_2026",
             phase: "lobby",
             tactic: "pace",
             tacticDefense: "drop",
@@ -132,22 +480,117 @@
             tacticThree: 60,
             poolFilter: "all",
             bgTheme: "court_1",
-            customBgUrl: "",
-            customBgAnim: false,
             soundEnabled: true,
             roomCode: "",
-            isHost: false,
-            serverRunning: false,
-            peer: null,
-            connections: [],
             managers: [
                 { id: "me", name: "Koç", icon: "🏀", budget: 180, roster: [], draftRoster: [], leagueRoster: [], wins: 0, losses: 0, pf: 0, pa: 0 }
             ],
             leagueWeek: 1,
             leagueMatches: [],
-            inspectedManagerId: "me",
             customPlayers: [],
-// ... existing code ...
+            chatMessages: [
+                { sender: "Sistem", text: "NBA Draft Arena 2026 hazır. 3D Draft'ta 12 kişilik kadronu kurabilirsin.", time: "Now" }
+            ],
+            // 3D Draft State
+            fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null },
+            fcDraftActiveSlot: "PG",
+            fcDraftChoicesBySlot: {},
+            draftPickNo: 1,
+            draftsCompleted: 0,
+            savedDrafts: JSON.parse(localStorage.getItem("nba_draft_arena_saved_v1") || "[]"),
+            // Müzayede State
+            lotIndex: 0,
+            currentLot: null,
+            highestBid: 0,
+            highestBidderId: null,
+            timeLeft: 15,
+            timerId: null,
+            aiTimeoutId: null
+        };
+
+        // Web Audio API Ses Efektleri
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!state.soundEnabled) return null;
+            if (!audioCtx) {
+                const Ctx = window.AudioContext || window.webkitAudioContext;
+                if (Ctx) audioCtx = new Ctx();
+            }
+            if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+            return audioCtx;
+        }
+        function playTone(freq, duration = 0.14, type = "sine", gainVal = 0.08) {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.value = freq;
+                gain.gain.setValueAtTime(gainVal, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + duration);
+            } catch (_) {}
+        }
+        function playBidSound() { playTone(660, 0.09, "triangle", 0.09); }
+        function playCountdownTick() { playTone(920, 0.06, "sine", 0.06); }
+        function playDraftChime() {
+            playTone(523.25, 0.14, "triangle", 0.1);
+            setTimeout(() => playTone(659.25, 0.16, "triangle", 0.1), 110);
+            setTimeout(() => playTone(783.99, 0.28, "triangle", 0.11), 220);
+        }
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById("sound-toggle-btn");
+            if (btn) btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+            showToast(state.soundEnabled ? "Ses efektleri açık." : "Ses efektleri kapalı.");
+        }
+        window.toggleSound = toggleSound;
+
+        function showToast(msg) {
+            const box = document.getElementById("toast-box");
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove("hidden");
+            clearTimeout(box._t);
+            box._t = setTimeout(() => box.classList.add("hidden"), 2800);
+        }
+
+        function ensureStateReady() {
+            if (!Array.isArray(state.managers) || !state.managers.length) {
+                state.managers = [{ id: "me", name: state.myName || "Koç", icon: state.myIcon || "🏀", budget: 180, roster: [], draftRoster: [], leagueRoster: [], wins: 0, losses: 0, pf: 0, pa: 0 }];
+            }
+            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
+            me.draftRoster = Array.isArray(me.draftRoster) ? me.draftRoster : [];
+            me.leagueRoster = Array.isArray(me.leagueRoster) ? me.leagueRoster : [];
+            me.roster = me.draftRoster;
+        }
+
+        function getCombinedPool() {
+            const all = [...PLAYER_POOL, ...state.customPlayers];
+            if (state.poolFilter === "legends") return all.filter(p => p.era === "legends");
+            if (state.poolFilter === "modern") return all.filter(p => p.era !== "legends");
+            return all;
+        }
+
+        function updatePoolCount() {
+            const pool = getCombinedPool();
+            const el = document.getElementById("pool-count-badge");
+            if (el) el.textContent = `Havuz: ${pool.length} Oyuncu`;
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
+            document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
+            document.querySelectorAll(".nav-btn").forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? "nav-btn px-3 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950"
+                    : "nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white";
+            });
             if (tabName === "auction") renderAuctionUI();
             if (tabName === "rosters") renderAllRosters();
             if (tabName === "league") renderStandings();
@@ -155,7 +598,422 @@
             if (tabName === "profile") renderProfilePage();
         }
         window.switchTab = switchTab;
-// ... existing code ...
+
+        function renderIconPicker() {
+            const picker = document.getElementById("icon-picker");
+            if (!picker) return;
+            picker.innerHTML = ICONS.map(ic => `
+                <button type="button" onclick="selectIcon('${ic}')" class="w-9 h-9 rounded-xl border text-base flex items-center justify-center ${state.myIcon === ic ? "bg-amber-400/20 border-amber-400" : "bg-slate-950 border-slate-800 hover:border-slate-600"}">${ic}</button>
+            `).join("");
+        }
+        function selectIcon(ic) {
+            state.myIcon = ic;
+            renderIconPicker();
+            syncMyProfile();
+        }
+        window.selectIcon = selectIcon;
+
+        function syncMyProfile() {
+            ensureStateReady();
+            const inp = document.getElementById("coach-name-input");
+            state.myName = (inp?.value || "Koç").trim() || "Koç";
+            const me = state.managers.find(m => m.id === state.myId);
+            if (me) { me.name = state.myName; me.icon = state.myIcon; }
+            renderRoomPlayers();
+        }
+        window.syncMyProfile = syncMyProfile;
+
+        function renderRoomPlayers() {
+            const list = document.getElementById("room-players-list");
+            const count = document.getElementById("room-players-count");
+            const humans = state.managers.filter(m => !m.isRival);
+            if (count) count.textContent = `${humans.length} KİŞİ`;
+            if (list) {
+                list.innerHTML = humans.map(m => `
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-amber-400/30 text-xs font-bold text-white">${m.icon} ${m.name}</span>
+                `).join("");
+            }
+        }
+
+        function selectModeCard(mode) {
+            state.mode = mode;
+            document.querySelectorAll(".mode-card").forEach(card => {
+                const active = card.dataset.mode === mode;
+                card.className = active
+                    ? "mode-card p-4 rounded-2xl bg-slate-950 border-2 border-amber-400 text-left transition-all"
+                    : "mode-card p-4 rounded-2xl bg-slate-950 border border-slate-800 text-left transition-all";
+                const title = card.querySelector("div.font-black");
+                if (title) title.className = active ? "font-black text-sm text-amber-300 mt-1" : "font-black text-sm text-white mt-1";
+            });
+            const btn = document.getElementById("start-main-btn");
+            const labels = {
+                draft_2026: "NBA 2026 3D Draft'ı Başlat",
+                ai4: "4 Kişilik AI Müzayede Başlat",
+                "1v1": "1v1 Müzayedeyi Başlat",
+                blitz: "Hızlı Blitz Başlat"
+            };
+            if (btn) btn.textContent = labels[mode] || "Başlat";
+        }
+        window.selectModeCard = selectModeCard;
+
+        function changeBackgroundTheme() {
+            state.bgTheme = document.getElementById("bg-theme-select")?.value || "court_1";
+            const layer = document.getElementById("motion-bg-layer");
+            if (!layer) return;
+            const map = {
+                court_1: "radial-gradient(circle at 50% 30%, #1e293b 0%, #060913 75%)",
+                neon_city: "radial-gradient(circle at 20% 20%, #312e81 0%, #060913 75%)",
+                championship: "radial-gradient(circle at 80% 20%, #78350f 0%, #060913 75%)"
+            };
+            layer.style.backgroundImage = map[state.bgTheme] || map.court_1;
+        }
+        window.changeBackgroundTheme = changeBackgroundTheme;
+
+        function changePoolFilter() {
+            state.poolFilter = document.getElementById("pool-filter-select")?.value || "all";
+            updatePoolCount();
+        }
+        window.changePoolFilter = changePoolFilter;
+
+        function createRoomCode() {
+            const code = Math.random().toString(36).substring(2, 7).toUpperCase();
+            state.roomCode = code;
+            const inp = document.getElementById("room-code-input");
+            if (inp) inp.value = code;
+            showToast(`Oda kuruldu: ${code}`);
+        }
+        window.createRoomCode = createRoomCode;
+
+        function joinRoomCode() {
+            const code = (document.getElementById("room-code-input")?.value || "").trim().toUpperCase();
+            if (!code) return showToast("Önce oda kodu gir.");
+            state.roomCode = code;
+            showToast(`${code} odasına katıldın.`);
+        }
+        window.joinRoomCode = joinRoomCode;
+
+        function startSelectedMode() {
+            syncMyProfile();
+            if (state.mode === "draft_2026") {
+                startFcDraftDirect();
+            } else {
+                startAuction();
+            }
+        }
+        window.startSelectedMode = startSelectedMode;
+
+        // Tekrar Seçilemez Oyuncu ID Seti
+        function getUsedDraftPlayerIds(excludeSlotKey = null) {
+            const ids = new Set();
+            Object.entries(state.fcDraftSlots).forEach(([k, p]) => {
+                if (k !== excludeSlotKey && p && p.id) ids.add(p.id);
+            });
+            return ids;
+        }
+
+        function buildChoicesForSlot(slotKey) {
+            const meta = FC_SLOT_META[slotKey] || { pos: "ANY", isBench: true };
+            const usedIds = getUsedDraftPlayerIds(slotKey);
+            const pool = getCombinedPool().filter(p => !usedIds.has(p.id));
+            const matching = meta.isBench ? pool : pool.filter(p => p.pos === meta.pos);
+            const source = matching.length >= 5 ? matching : pool;
+            return [...source].sort(() => Math.random() - 0.5).slice(0, 5);
+        }
+
+        function startFcDraftDirect() {
+            ensureStateReady();
+            state.phase = "draft";
+            state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null };
+            state.fcDraftChoicesBySlot = {};
+            state.draftPickNo = 1;
+            Object.keys(FC_SLOT_META).forEach(k => {
+                state.fcDraftChoicesBySlot[k] = buildChoicesForSlot(k);
+            });
+            state.fcDraftActiveSlot = "PG";
+            switchTab("auction");
+            showToast("NBA 2026 3D Draft başladı! 12 kişilik kadronu kur.");
+        }
+        window.startFcDraftDirect = startFcDraftDirect;
+
+        function selectFcSlot(slotKey) {
+            if (!FC_SLOT_META[slotKey]) return;
+            state.fcDraftActiveSlot = slotKey;
+            if (!Array.isArray(state.fcDraftChoicesBySlot[slotKey]) || state.fcDraftChoicesBySlot[slotKey].length < 3) {
+                state.fcDraftChoicesBySlot[slotKey] = buildChoicesForSlot(slotKey);
+            }
+            renderAuctionUI();
+        }
+        window.selectFcSlot = selectFcSlot;
+
+        function refreshActiveSlotChoices() {
+            const slotKey = state.fcDraftActiveSlot || "PG";
+            state.fcDraftChoicesBySlot[slotKey] = buildChoicesForSlot(slotKey);
+            playBidSound();
+            renderAuctionUI();
+        }
+        window.refreshActiveSlotChoices = refreshActiveSlotChoices;
+
+        function pickFcDraftPlayer(slotKey, playerId) {
+            const choices = state.fcDraftChoicesBySlot[slotKey] || [];
+            const player = choices.find(p => p.id === playerId) || getCombinedPool().find(p => p.id === playerId);
+            if (!player) return;
+
+            const usedIds = getUsedDraftPlayerIds(slotKey);
+            if (usedIds.has(player.id)) {
+                return showToast("Bu oyuncu zaten seçildi, tekrar seçilemez.");
+            }
+
+            state.fcDraftSlots[slotKey] = player;
+            state.draftPickNo += 1;
+
+            // Diğer slotların havuzundan seçilen oyuncuyu çıkar
+            Object.keys(state.fcDraftChoicesBySlot).forEach(k => {
+                if (k !== slotKey && Array.isArray(state.fcDraftChoicesBySlot[k])) {
+                    state.fcDraftChoicesBySlot[k] = state.fcDraftChoicesBySlot[k].filter(p => p.id !== player.id);
+                }
+            });
+
+            const me = state.managers.find(m => m.id === state.myId);
+            const pickedList = Object.values(state.fcDraftSlots).filter(Boolean);
+            if (me) {
+                me.draftRoster = pickedList.map(p => ({ ...p, paid: 0 }));
+                me.roster = me.draftRoster;
+            }
+
+            // Sıradaki boş slota geç
+            const order = Object.keys(FC_SLOT_META);
+            const nextEmpty = order.find(k => !state.fcDraftSlots[k]);
+            if (nextEmpty) {
+                state.fcDraftActiveSlot = nextEmpty;
+            } else {
+                state.draftsCompleted += 1;
+            }
+
+            playDraftChime();
+            openDraftBanner(player, slotKey);
+            renderAuctionUI();
+        }
+        window.pickFcDraftPlayer = pickFcDraftPlayer;
+
+        function openDraftBanner(player, slotKey) {
+            const banner = document.getElementById("draft-pick-banner");
+            if (!banner) return;
+            document.getElementById("draft-banner-img").src = getPlayerPhotoUrl(player);
+            document.getElementById("draft-banner-eyebrow").textContent = `WITH THE #${state.draftPickNo - 1} PICK • ${FC_SLOT_META[slotKey]?.label || slotKey}`;
+            document.getElementById("draft-banner-title").textContent = `${state.myName} selects ${player.name}`;
+            document.getElementById("draft-banner-sub").textContent = `${player.team} • ${player.pos} • OVR ${player.ovr}`;
+            banner.classList.remove("hidden");
+            clearTimeout(banner._t);
+            banner._t = setTimeout(() => banner.classList.add("hidden"), 2600);
+        }
+        function closeDraftBanner() {
+            document.getElementById("draft-pick-banner")?.classList.add("hidden");
+        }
+        window.closeDraftBanner = closeDraftBanner;
+
+        // Müzayede Modu
+        function startAuction() {
+            ensureStateReady();
+            clearInterval(state.timerId);
+            clearTimeout(state.aiTimeoutId);
+            state.phase = "auction";
+            const budget = Number(document.getElementById("budget-input")?.value || 180);
+            const dur = Number(document.getElementById("duration-input")?.value || 15);
+            const me = state.managers.find(m => m.id === state.myId);
+            if (me) me.budget = budget;
+            state.lotIndex = 0;
+            loadNextLot(dur);
+            switchTab("auction");
+            showToast("Müzayede başladı!");
+        }
+        function loadNextLot(dur = 15) {
+            const pool = getCombinedPool();
+            state.currentLot = pool[state.lotIndex % pool.length];
+            state.highestBid = Math.max(5, Math.round((state.currentLot?.price || 15) * 0.4));
+            state.highestBidderId = null;
+            state.timeLeft = dur;
+            clearInterval(state.timerId);
+            state.timerId = setInterval(() => {
+                state.timeLeft -= 1;
+                if (state.timeLeft <= 5 && state.timeLeft > 0) playCountdownTick();
+                if (state.timeLeft <= 0) {
+                    resolveCurrentLot();
+                } else {
+                    renderAuctionUI();
+                }
+            }, 1000);
+            renderAuctionUI();
+        }
+        function placeMyBid(inc) {
+            ensureStateReady();
+            const me = state.managers.find(m => m.id === state.myId);
+            const nextBid = state.highestBid + inc;
+            if (nextBid > me.budget) return showToast("Bütçen yetersiz.");
+            state.highestBid = nextBid;
+            state.highestBidderId = me.id;
+            state.timeLeft = Math.max(state.timeLeft, 6);
+            playBidSound();
+            renderAuctionUI();
+        }
+        window.placeMyBid = placeMyBid;
+
+        function resolveCurrentLot() {
+            clearInterval(state.timerId);
+            const lot = state.currentLot;
+            if (lot && state.highestBidderId) {
+                const winner = state.managers.find(m => m.id === state.highestBidderId);
+                if (winner) {
+                    winner.budget -= state.highestBid;
+                    winner.draftRoster.push({ ...lot, paid: state.highestBid });
+                    winner.roster = winner.draftRoster;
+                    playDraftChime();
+                    showToast(`${lot.name}, $${state.highestBid}M ile ${winner.name} takımında!`);
+                }
+            }
+            state.lotIndex += 1;
+            const dur = Number(document.getElementById("duration-input")?.value || 15);
+            loadNextLot(dur);
+        }
+        window.resolveCurrentLot = resolveCurrentLot;
+
+        function closeAuctionAndReturn() {
+            clearInterval(state.timerId);
+            clearTimeout(state.aiTimeoutId);
+            state.phase = "lobby";
+            switchTab("lobby");
+            showToast("Oturum kapatıldı, lobiye dönüldü.");
+        }
+        window.closeAuctionAndReturn = closeAuctionAndReturn;
+
+        function renderAuctionUI() {
+            const box = document.getElementById("auction-content");
+            if (!box) return;
+
+            if (state.phase === "draft") {
+                const activeSlot = state.fcDraftActiveSlot || "PG";
+                const meta = FC_SLOT_META[activeSlot];
+                const choices = state.fcDraftChoicesBySlot[activeSlot] || [];
+                const pickedCount = Object.values(state.fcDraftSlots).filter(Boolean).length;
+                const usedIds = getUsedDraftPlayerIds(activeSlot);
+
+                const renderSlotBtn = (key) => {
+                    const m = FC_SLOT_META[key];
+                    const p = state.fcDraftSlots[key];
+                    const isActive = key === activeSlot;
+                    if (p) {
+                        return `
+                            <button type="button" onclick="selectFcSlot('${key}')" class="slot-3d p-3 rounded-2xl bg-slate-950/95 border-2 ${isActive ? "border-amber-400" : "border-emerald-400/70"} text-left space-y-1.5">
+                                <div class="flex items-center justify-between text-[10px] font-black">
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">${m.label}</span>
+                                    <span class="text-emerald-300">OVR ${p.ovr}</span>
+                                </div>
+                                <img src="${getPlayerPhotoUrl(p)}" data-name="${p.name}" data-pos="${p.pos}" onerror="handlePlayerImgError(this)" class="w-12 h-12 mx-auto rounded-xl object-cover bg-slate-900">
+                                <div class="text-[11px] font-black text-white truncate text-center">${p.name}</div>
+                                <div class="text-[10px] text-amber-300/90 truncate text-center">${p.team}</div>
+                            </button>
+                        `;
+                    }
+                    return `
+                        <button type="button" onclick="selectFcSlot('${key}')" class="slot-3d p-4 rounded-2xl bg-slate-950/80 border-2 border-dashed ${isActive ? "border-amber-400 shadow-lg shadow-amber-400/20" : "border-slate-700 hover:border-amber-400/60"} text-center flex flex-col items-center justify-center min-h-[126px]">
+                            <span class="text-amber-400 font-black text-lg">+</span>
+                            <span class="text-xs font-black text-white">${m.label}</span>
+                            <span class="text-[10px] text-slate-400">${m.title}</span>
+                        </button>
+                    `;
+                };
+
+                box.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <div class="text-[10px] font-black uppercase tracking-widest text-amber-400">EA FC / NBA 2026 3D DRAFT</div>
+                            <h2 class="text-xl font-black text-white">${meta.label} • ${meta.title} Seçimi</h2>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black text-emerald-300">${pickedCount} / 12 Seçildi</span>
+                            <button type="button" onclick="refreshActiveSlotChoices()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-300">5'li Kartı Yenile</button>
+                            <button type="button" onclick="saveCurrentDraft()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-slate-950">Kaydet</button>
+                            <button type="button" onclick="closeAuctionAndReturn()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs font-black text-rose-300">Draft'ı Kapat</button>
+                        </div>
+                    </div>
+
+                    <!-- Sabit 5'li Kart Seçim Sahnesi -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                        ${choices.map((p, i) => {
+                            const locked = usedIds.has(p.id);
+                            return `
+                                <button type="button" ${locked ? "disabled" : `onclick="pickFcDraftPlayer('${activeSlot}','${p.id}')"`} style="animation-delay:${i * 55}ms" class="draft-card-3d p-3.5 rounded-2xl bg-slate-950 border ${locked ? "border-slate-800 opacity-40 cursor-not-allowed" : "border-slate-700 hover:border-amber-400"} text-left space-y-2">
+                                    <div class="flex items-center justify-between text-[10px] font-black">
+                                        <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950">${p.pos}</span>
+                                        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">OVR ${p.ovr}</span>
+                                    </div>
+                                    <img src="${getPlayerPhotoUrl(p)}" data-name="${p.name}" data-pos="${p.pos}" onerror="handlePlayerImgError(this)" class="w-full h-24 object-cover rounded-xl bg-slate-900">
+                                    <div class="font-black text-xs text-white truncate">${p.name}</div>
+                                    <div class="text-[11px] text-amber-300 truncate">${p.team}</div>
+                                </button>
+                            `;
+                        }).join("")}
+                    </div>
+
+                    <!-- 3D Saha -->
+                    <div class="court-3d-stage pt-2">
+                        <div class="court-3d-board rounded-3xl p-5 space-y-4">
+                            <div class="grid grid-cols-3 gap-3 max-w-3xl mx-auto">
+                                ${renderSlotBtn("SF")}
+                                ${renderSlotBtn("C")}
+                                ${renderSlotBtn("PF")}
+                            </div>
+                            <div class="grid grid-cols-2 gap-3 max-w-xl mx-auto">
+                                ${renderSlotBtn("PG")}
+                                ${renderSlotBtn("SG")}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 7 Kişilik Yedek Kulübesi -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between text-xs font-black text-slate-300">
+                            <span>YEDEK KULÜBESİ (7 OYUNCU)</span>
+                            <span class="text-amber-300">NBA Maç Günü Kadrosu: 12</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+                            ${["B1","B2","B3","B4","B5","B6","B7"].map(renderSlotBtn).join("")}
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            const lot = state.currentLot || PLAYER_POOL[0];
+            const me = state.managers.find(m => m.id === state.myId);
+            box.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-black text-white">Canlı Müzayede</h2>
+                    <button type="button" onclick="closeAuctionAndReturn()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 border border-rose-400/50 text-xs font-black text-rose-300">Müzayedeyi Kapat</button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 items-center bg-slate-950/90 p-5 rounded-3xl border border-slate-800">
+                    <img src="${getPlayerPhotoUrl(lot)}" data-name="${lot.name}" data-pos="${lot.pos}" onerror="handlePlayerImgError(this)" class="w-full h-48 object-cover rounded-2xl bg-slate-900">
+                    <div class="md:col-span-2 space-y-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs">${lot.pos}</span>
+                            <span class="text-xs font-bold text-emerald-300">OVR ${lot.ovr} • ${lot.team}</span>
+                        </div>
+                        <div class="text-2xl font-black text-white">${lot.name}</div>
+                        <div class="flex items-center gap-6 text-sm">
+                            <div>Güncel Teklif: <b class="text-amber-400">$${state.highestBid}M</b></div>
+                            <div>Süre: <b class="text-sky-300">${state.timeLeft} sn</b></div>
+                            <div>Bütçen: <b class="text-emerald-300">$${me?.budget || 180}M</b></div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pt-2">
+                            <button type="button" onclick="placeMyBid(2)" class="px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">+$2M Teklif</button>
+                            <button type="button" onclick="placeMyBid(5)" class="px-4 py-2.5 rounded-xl bg-orange-400 text-slate-950 font-black text-xs">+$5M Teklif</button>
+                            <button type="button" onclick="resolveCurrentLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white font-bold text-xs">Lotu Kapat</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Taktik
         function updateAdvancedTactics() {
             state.tacticDefense = document.getElementById("tactic-defense-select")?.value || "drop";
             state.tacticTempo = Number(document.getElementById("tactic-tempo-slider")?.value || 75);
@@ -185,34 +1043,8 @@
             showToast("Taktik planı güncellendi.");
         }
         window.setTactic = setTactic;
-// ... existing code ...
-        function pickFcDraftPlayer(slotKey, playerId) {
-            const choices = state.fcDraftChoicesBySlot[slotKey] || state.fcDraftChoices || [];
-            const player = choices.find(p => p.id === playerId) || getCombinedPool().find(p => p.id === playerId);
-            if (!player) return;
 
-            const alreadyUsed = Object.entries(state.fcDraftSlots).some(([k, p]) => k !== slotKey && p && p.id === player.id);
-            if (alreadyUsed) {
-                return showToast("Bu oyuncu zaten kadroda seçili, tekrar seçilemez.");
-            }
-
-            state.fcDraftSlots[slotKey] = player;
-            state.draftPickNo += 1;
-
-            // Kullanılan oyuncuyu diğer açık slot havuzlarından temizle (bir daha seçilemesin)
-            Object.keys(state.fcDraftChoicesBySlot).forEach(k => {
-                if (k !== slotKey && Array.isArray(state.fcDraftChoicesBySlot[k])) {
-                    state.fcDraftChoicesBySlot[k] = state.fcDraftChoicesBySlot[k].filter(p => p.id !== player.id);
-                }
-            });
-
-            const me = state.managers.find(m => m.id === state.myId);
-            if (me) {
-                const pickedList = Object.values(state.fcDraftSlots).filter(Boolean);
-                me.draftRoster = pickedList.map(p => ({ ...p, paid: 0 }));
-                me.roster = me.draftRoster;
-            }
-// ... existing code ...
+        // Ayrı Kadrolar
         function copyDraftToLeagueRoster() {
             ensureStateReady();
             const me = state.managers.find(m => m.id === state.myId);
@@ -220,6 +1052,7 @@
             if (!source.length) return showToast("Önce Draft kadrosu oluştur.");
             me.leagueRoster = source.map(p => ({ ...p }));
             renderAllRosters();
+            renderStandings();
             showToast("Draft kadrosu ayrı Lig Kadrosu olarak kopyalandı.");
         }
         window.copyDraftToLeagueRoster = copyDraftToLeagueRoster;
@@ -229,11 +1062,10 @@
             const me = state.managers.find(m => m.id === state.myId);
             const draftIds = new Set((me?.draftRoster || []).map(p => p.id));
             const pool = getCombinedPool().filter(p => !draftIds.has(p.id));
-            const shuffled = [...pool].sort(() => Math.random() - 0.5);
-            me.leagueRoster = shuffled.slice(0, 12);
+            me.leagueRoster = [...pool].sort(() => Math.random() - 0.5).slice(0, 12);
             renderAllRosters();
             renderStandings();
-            showToast("Lig kadrosu (Draft'tan bağımsız 12 oyuncu) kuruldu.");
+            showToast("Draft'tan bağımsız 12 kişilik Lig Kadrosu kuruldu.");
         }
         window.autoDraftLeagueRoster = autoDraftLeagueRoster;
 
@@ -265,6 +1097,7 @@
             `;
         }
 
+        // Fikstürlü Lig
         function ensureLeagueTeams() {
             const rivals = [
                 { id: "rival-bos", name: "Boston Celtics", icon: "☘️", baseOvr: 94 },
@@ -277,7 +1110,6 @@
                 }
             });
         }
-
         function renderStandings() {
             ensureLeagueTeams();
             const el = document.getElementById("league-standings");
@@ -301,7 +1133,6 @@
                     : `<div class="col-span-full text-slate-400">Henüz lig maçı oynanmadı. "Haftayı Simüle Et"e bas.</div>`;
             }
         }
-
         function simulateLeagueRound() {
             ensureLeagueTeams();
             const me = state.managers.find(m => m.id === state.myId);
@@ -309,16 +1140,11 @@
             const myRoster = (me?.leagueRoster && me.leagueRoster.length) ? me.leagueRoster : (me?.draftRoster || []);
             const myOvr = myRoster.length ? Math.round(myRoster.reduce((a, p) => a + (p.ovr || 82), 0) / myRoster.length) : 84;
             const tacticBonus = Math.round((state.tacticTempo - 70) / 10);
-
             const opp = rivals[(state.leagueWeek - 1) % rivals.length];
             const myScore = Math.round(98 + (myOvr - 85) * 1.1 + tacticBonus + (Math.random() * 18 - 8));
             const oppScore = Math.round(98 + ((opp.baseOvr || 93) - 85) * 1.1 + (Math.random() * 18 - 8));
-
-            if (myScore >= oppScore) { me.wins += 1; opp.losses += 1; }
-            else { me.losses += 1; opp.wins += 1; }
-            me.pf += myScore; me.pa += oppScore;
-            opp.pf += oppScore; opp.pa += myScore;
-
+            if (myScore >= oppScore) { me.wins += 1; opp.losses += 1; } else { me.losses += 1; opp.wins += 1; }
+            me.pf += myScore; me.pa += oppScore; opp.pf += oppScore; opp.pa += myScore;
             state.leagueMatches.unshift({ week: state.leagueWeek, home: me.name, away: opp.name, homeScore: myScore, awayScore: oppScore });
             state.leagueWeek += 1;
             renderStandings();
@@ -326,15 +1152,15 @@
         }
         window.simulateLeagueRound = simulateLeagueRound;
 
+        // Gösteri Maçı
         function renderExhibitionReady() {
             const box = document.getElementById("exhibition-result-box");
             if (!box) return;
             const me = state.managers.find(m => m.id === state.myId);
             const dCount = (me?.draftRoster || []).length;
             const lCount = (me?.leagueRoster || []).length;
-            box.innerHTML = `<div class="text-xs text-slate-300">Draft Kadrosu: <b class="text-amber-300">${dCount}/12</b> • Lig Kadrosu: <b class="text-emerald-300">${lCount}/12</b> — Maç başlatmak için yukarıdaki butona bas.</div>`;
+            box.innerHTML = `<div class="text-xs text-slate-300">Draft Kadrosu: <b class="text-amber-300">${dCount}/12</b> • Lig Kadrosu: <b class="text-emerald-300">${lCount}/12</b> — Rakibi seçip <b class="text-sky-300">Maçı Başlat</b> butonuna bas.</div>`;
         }
-
         function playExhibitionMatch() {
             ensureStateReady();
             const me = state.managers.find(m => m.id === state.myId);
@@ -357,11 +1183,120 @@
                 box.innerHTML = `
                     <div class="text-[11px] font-black uppercase tracking-widest text-sky-400">GÖSTERİ MAÇI SONUCU (${source === "league" ? "LİG KADROSU" : "DRAFT KADROSU"})</div>
                     <div class="text-3xl font-black text-white">${me.name} <span class="text-amber-400">${myScore}</span> - <span class="text-rose-400">${oppScore}</span> ${opp.name}</div>
-                    <div class="text-xs text-emerald-300 font-bold">Maçın MVP'si: ${mvp} • Ort. OVR: ${myOvr} vs ${opp.ovr}</div>
+                    <div class="text-xs text-emerald-300 font-bold">MVP: ${mvp} • Ort. OVR: ${myOvr} vs ${opp.ovr}</div>
                 `;
             }
             playDraftChime();
             showToast(`Gösteri Maçı: ${myScore} - ${oppScore}`);
         }
         window.playExhibitionMatch = playExhibitionMatch;
-<!-- ... existing code ... -->
+
+        // Profil & Kayıtlı Draftlar
+        function saveCurrentDraft() {
+            ensureStateReady();
+            const me = state.managers.find(m => m.id === state.myId);
+            const roster = (me?.draftRoster && me.draftRoster.length) ? me.draftRoster : Object.values(state.fcDraftSlots).filter(Boolean);
+            if (!roster.length) return showToast("Kaydedilecek Draft oyuncusu yok.");
+            const avgOvr = Math.round(roster.reduce((a, p) => a + (p.ovr || 85), 0) / roster.length);
+            const entry = {
+                id: "d_" + Date.now(),
+                title: `${state.myName} Draft #${state.savedDrafts.length + 1}`,
+                date: new Date().toLocaleString("tr-TR"),
+                avgOvr,
+                count: roster.length,
+                roster: roster.map(p => ({ ...p }))
+            };
+            state.savedDrafts.unshift(entry);
+            localStorage.setItem("nba_draft_arena_saved_v1", JSON.stringify(state.savedDrafts));
+            playDraftChime();
+            showToast(`"${entry.title}" profiline kaydedildi.`);
+            renderProfilePage();
+        }
+        window.saveCurrentDraft = saveCurrentDraft;
+
+        function loadSavedDraftToRoster(id) {
+            const entry = state.savedDrafts.find(d => d.id === id);
+            if (!entry) return;
+            ensureStateReady();
+            const me = state.managers.find(m => m.id === state.myId);
+            me.draftRoster = entry.roster.map(p => ({ ...p }));
+            me.roster = me.draftRoster;
+            switchTab("rosters");
+            showToast(`"${entry.title}" Draft Kadrosu olarak yüklendi.`);
+        }
+        window.loadSavedDraftToRoster = loadSavedDraftToRoster;
+
+        function deleteSavedDraft(id) {
+            state.savedDrafts = state.savedDrafts.filter(d => d.id !== id);
+            localStorage.setItem("nba_draft_arena_saved_v1", JSON.stringify(state.savedDrafts));
+            renderProfilePage();
+            showToast("Kayıtlı draft silindi.");
+        }
+        window.deleteSavedDraft = deleteSavedDraft;
+
+        function renderProfilePage() {
+            ensureStateReady();
+            const me = state.managers.find(m => m.id === state.myId);
+            const roster = me?.draftRoster || [];
+            const avgOvr = roster.length ? Math.round(roster.reduce((a, p) => a + (p.ovr || 85), 0) / roster.length) : 0;
+            document.getElementById("profile-avatar-box").textContent = state.myIcon;
+            document.getElementById("profile-coach-name").textContent = state.myName;
+            document.getElementById("profile-stats-grid").innerHTML = `
+                <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center"><div class="text-2xl font-black text-amber-400">${state.draftsCompleted}</div><div class="text-[11px] text-slate-400">Tamamlanan Draft</div></div>
+                <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center"><div class="text-2xl font-black text-emerald-400">${avgOvr || "-"}</div><div class="text-[11px] text-slate-400">Mevcut Ort. OVR</div></div>
+                <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-center"><div class="text-2xl font-black text-sky-400">${state.savedDrafts.length}</div><div class="text-[11px] text-slate-400">Kayıtlı Draft</div></div>
+            `;
+            const list = document.getElementById("saved-drafts-list");
+            if (!list) return;
+            list.innerHTML = state.savedDrafts.length
+                ? state.savedDrafts.map(d => `
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <div class="font-black text-sm text-white">${d.title}</div>
+                            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-black">OVR ${d.avgOvr}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400">${d.count} Oyuncu • ${d.date}</div>
+                        <div class="flex gap-2 pt-1">
+                            <button type="button" onclick="loadSavedDraftToRoster('${d.id}')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-xs">Yükle</button>
+                            <button type="button" onclick="deleteSavedDraft('${d.id}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 font-bold text-xs">Sil</button>
+                        </div>
+                    </div>
+                `).join("")
+                : `<div class="col-span-full text-xs text-slate-400">Henüz kayıtlı draft yok.</div>`;
+        }
+
+        // Sohbet
+        function renderChatMessages() {
+            const box = document.getElementById("chat-messages");
+            if (!box) return;
+            box.innerHTML = state.chatMessages.map(m => `
+                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80">
+                    <div class="flex justify-between text-[10px] font-bold text-amber-300 mb-0.5"><span>${m.sender}</span><span class="text-slate-500">${m.time}</span></div>
+                    <div class="text-slate-200">${m.text}</div>
+                </div>
+            `).join("");
+            box.scrollTop = box.scrollHeight;
+        }
+        function sendChatMessage() {
+            const inp = document.getElementById("chat-input");
+            const txt = (inp?.value || "").trim();
+            if (!txt) return;
+            state.chatMessages.push({ sender: `${state.myIcon} ${state.myName}`, text: txt, time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) });
+            inp.value = "";
+            renderChatMessages();
+        }
+        window.sendChatMessage = sendChatMessage;
+
+        // Başlatma
+        window.addEventListener("DOMContentLoaded", () => {
+            renderIconPicker();
+            changeBackgroundTheme();
+            updatePoolCount();
+            renderRoomPlayers();
+            renderChatMessages();
+            updateAdvancedTactics();
+            selectModeCard("draft_2026");
+        });
+    </script>
+</body>
+</html>
