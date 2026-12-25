@@ -23,7 +23,7 @@
                 <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-lg shadow">🏀</div>
                 <div>
                     <h1 class="text-base sm:text-lg font-black tracking-tight text-white">HOOPBID <span class="text-amber-400">1960–2026</span></h1>
-                    <p class="text-[11px] text-slate-400">Müzayede • Taktik • Online Oda & Sohbet</p>
+                    <p class="text-[11px] text-slate-400">Müzayede • Taktik • 1v1 Online Oda & Sohbet</p>
                 </div>
             </div>
             <nav class="flex flex-wrap items-center gap-1.5" id="nav-bar">
@@ -46,14 +46,14 @@
             <section id="tab-lobby" class="tab-section space-y-5">
                 <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <h2 class="text-lg font-extrabold text-white">Oda & Profil Ayarları</h2>
-                        <span id="room-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Hazır</span>
+                        <h2 class="text-lg font-extrabold text-white">Oda, Sunucu & Profil Ayarları</h2>
+                        <span id="room-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Server Kapalı</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 mb-1">Koç Adın</label>
-                            <input id="my-name-input" type="text" value="Koç Ahmet" oninput="syncMyProfile()" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400">
+                            <input id="my-name-input" type="text" value="" placeholder="Koç adını yaz..." oninput="syncMyProfile()" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-amber-400">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 mb-1">Profil İkonu</label>
@@ -61,7 +61,14 @@
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Oyun Modu</label>
+                            <select id="mode-select" onchange="changeGameMode()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
+                                <option value="1v1" selected>1v1 (Botsuz)</option>
+                                <option value="4p_ai">4 Kişilik (AI Botlu)</option>
+                            </select>
+                        </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-400 mb-1">Havuz</label>
                             <select id="pool-select" onchange="updatePoolCount()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
@@ -82,6 +89,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2 pt-1">
+                        <button type="button" id="server-toggle-btn" onclick="toggleServer()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Server Start</button>
                         <button type="button" onclick="createRoom()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs">Yeni Oda Kur</button>
                         <input id="join-code-input" type="text" placeholder="ODA KODU" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs uppercase tracking-widest text-white w-36">
                         <button type="button" onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Katıl</button>
@@ -92,7 +100,7 @@
                         <span>Oda: <b id="room-code-text" class="tracking-widest text-sky-300">------</b></span>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="copyRoomCode()" class="px-2.5 py-1 rounded-lg bg-sky-400 text-slate-950 font-bold">Kopyala</button>
-                            <button type="button" onclick="leaveRoom()" class="px-2.5 py-1 rounded-lg bg-rose-500/80 text-white font-bold">Kapat</button>
+                            <button type="button" onclick="stopServer()" class="px-2.5 py-1 rounded-lg bg-rose-500/80 text-white font-bold">Server Stop</button>
                         </div>
                     </div>
 
@@ -254,8 +262,10 @@
 
         const state = {
             myId: "local-host",
-            myName: "Koç Ahmet",
+            myName: "",
             myIcon: "🏀",
+            mode: "1v1", // "1v1" | "4p_ai"
+            serverRunning: false,
             tactic: "pace",
             phase: "lobby",
             deck: [],
@@ -275,6 +285,10 @@
             hostConn: null
         };
 
+        function getDisplayName() {
+            return (state.myName || "").trim() || "Koç";
+        }
+
         function playerAvatar(name, color, num) {
             const initials = (name || "HB").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
             const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
@@ -286,16 +300,50 @@
             return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
         }
 
-        function ensureStateReady() {
-            if (!Array.isArray(state.managers) || state.managers.length === 0) {
-                const budget = Number(document.getElementById("budget-input")?.value) || 300;
-                state.managers = [
-                    { id: state.myId, name: state.myName, icon: state.myIcon, budget, roster: [], wins: 0, losses: 0, isAI: false },
+        function buildManagersList() {
+            const budget = Number(document.getElementById("budget-input")?.value) || 300;
+            const existingHumans = state.managers.filter(m => !m.isAI);
+            const meEntry = existingHumans.find(m => m.id === state.myId) || {
+                id: state.myId,
+                name: getDisplayName(),
+                icon: state.myIcon,
+                budget,
+                roster: [],
+                wins: 0,
+                losses: 0,
+                isAI: false
+            };
+            meEntry.name = getDisplayName();
+            meEntry.icon = state.myIcon;
+
+            const otherHumans = existingHumans.filter(m => m.id !== state.myId);
+            const list = [meEntry, ...otherHumans];
+
+            if (state.mode === "4p_ai" && !state.roomCode) {
+                const bots = [
                     { id: "ai-1", name: "Koç Popovich", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true },
                     { id: "ai-2", name: "Koç Jackson", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true },
                     { id: "ai-3", name: "Koç Riley", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true }
                 ];
+                while (list.length < 4) {
+                    list.push(bots[list.length - 1]);
+                }
             }
+            return list;
+        }
+
+        function ensureStateReady() {
+            if (!Array.isArray(state.managers) || state.managers.length === 0) {
+                state.managers = buildManagersList();
+            }
+        }
+
+        function changeGameMode() {
+            state.mode = document.getElementById("mode-select")?.value || "1v1";
+            state.managers = buildManagersList();
+            renderRoomPlayers();
+            renderAuctionUI();
+            showToast(state.mode === "1v1" ? "1v1 (Botsuz) mod aktif." : "4 Kişilik (AI Botlu) mod aktif.");
         }
 
         function showToast(msg) {
@@ -336,16 +384,20 @@
         }
 
         function syncMyProfile() {
+            const input = document.getElementById("my-name-input");
+            state.myName = input ? input.value : "";
             ensureStateReady();
-            const val = (document.getElementById("my-name-input")?.value || "").trim() || "Koç Ahmet";
-            state.myName = val;
             const me = state.managers.find(m => m.id === state.myId);
             if (me) {
-                me.name = state.myName;
+                me.name = getDisplayName();
                 me.icon = state.myIcon;
             }
             renderRoomPlayers();
-            broadcast({ type: "profile_sync", id: state.myId, name: state.myName, icon: state.myIcon });
+            renderAuctionUI();
+            // Sadece sessiz profil senkronu — asla chat mesajı üretmez
+            if (state.roomCode) {
+                broadcast({ type: "profile_sync", id: state.myId, name: getDisplayName(), icon: state.myIcon });
+            }
         }
 
         function updatePoolCount() {
@@ -355,6 +407,7 @@
         }
 
         function broadcast(payload) {
+            if (!state.serverRunning && !state.roomCode) return;
             if (state.isHost) {
                 state.connections.forEach(c => {
                     if (c && c.open) {
@@ -364,6 +417,38 @@
             } else if (state.hostConn && state.hostConn.open) {
                 try { state.hostConn.send(payload); } catch (e) {}
             }
+        }
+
+        function updateServerButtonUI() {
+            const btn = document.getElementById("server-toggle-btn");
+            const badge = document.getElementById("room-status-badge");
+            if (!btn || !badge) return;
+            if (state.serverRunning) {
+                btn.textContent = "Server Stop";
+                btn.className = "px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs";
+                badge.textContent = state.isHost ? "Server Aktif (Kurucu)" : "Bağlı";
+                badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+            } else {
+                btn.textContent = "Server Start";
+                btn.className = "px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs";
+                badge.textContent = "Server Kapalı";
+                badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300";
+            }
+        }
+
+        function toggleServer() {
+            if (state.serverRunning) {
+                stopServer();
+            } else {
+                createRoom();
+            }
+        }
+
+        function stopServer() {
+            if (state.isHost) {
+                broadcast({ type: "room_closed" });
+            }
+            cleanupRoom(state.isHost ? "Server durduruldu ve oda kapatıldı." : "Server bağlantısı kapatıldı.");
         }
 
         function createRoom() {
@@ -376,20 +461,29 @@
             const peer = new Peer("hoopbid-" + code);
             state.peer = peer;
             state.isHost = true;
+            state.serverRunning = true;
             state.roomCode = code;
+            updateServerButtonUI();
 
             peer.on("open", id => {
                 state.myId = id;
                 const budget = Number(document.getElementById("budget-input")?.value) || 300;
-                state.managers = [{ id, name: state.myName, icon: state.myIcon, budget, roster: [], wins: 0, losses: 0, isAI: false }];
+                state.managers = [{
+                    id,
+                    name: getDisplayName(),
+                    icon: state.myIcon,
+                    budget,
+                    roster: [],
+                    wins: 0,
+                    losses: 0,
+                    isAI: false
+                }];
                 document.getElementById("room-code-box").classList.remove("hidden");
                 document.getElementById("room-code-text").textContent = code;
-                const badge = document.getElementById("room-status-badge");
-                badge.textContent = "Kurucu";
-                badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
                 document.getElementById("chat-status").textContent = "Online";
+                updateServerButtonUI();
                 renderRoomPlayers();
-                showToast("Oda kuruldu: " + code);
+                showToast("Server başlatıldı • Oda: " + code);
             });
 
             peer.on("connection", conn => {
@@ -411,7 +505,9 @@
             const peer = new Peer();
             state.peer = peer;
             state.isHost = false;
+            state.serverRunning = true;
             state.roomCode = raw;
+            updateServerButtonUI();
 
             peer.on("open", id => {
                 state.myId = id;
@@ -421,7 +517,7 @@
                     document.getElementById("room-code-box").classList.remove("hidden");
                     document.getElementById("room-code-text").textContent = raw;
                     document.getElementById("chat-status").textContent = "Online";
-                    conn.send({ type: "join_request", id, name: state.myName, icon: state.myIcon });
+                    conn.send({ type: "join_request", id, name: getDisplayName(), icon: state.myIcon });
                     showToast("Odaya bağlandın!");
                 });
                 conn.on("data", data => handleRoomData(data, conn));
@@ -429,12 +525,21 @@
             });
         }
 
-        function handleRoomData(data, conn) {
+        function handleRoomData(data) {
             if (!data || !data.type) return;
             if (data.type === "join_request" && state.isHost) {
                 const budget = Number(document.getElementById("budget-input")?.value) || 300;
                 if (!state.managers.some(m => m.id === data.id)) {
-                    state.managers.push({ id: data.id, name: data.name || "Misafir", icon: data.icon || "🏀", budget, roster: [], wins: 0, losses: 0, isAI: false });
+                    state.managers.push({
+                        id: data.id,
+                        name: data.name || "Rakip Koç",
+                        icon: data.icon || "🏀",
+                        budget,
+                        roster: [],
+                        wins: 0,
+                        losses: 0,
+                        isAI: false
+                    });
                 }
                 renderRoomPlayers();
                 broadcast({ type: "managers_sync", managers: state.managers });
@@ -442,6 +547,7 @@
                 const target = state.managers.find(m => m.id === data.id);
                 if (target) { target.name = data.name; target.icon = data.icon; }
                 renderRoomPlayers();
+                renderAuctionUI();
                 if (state.isHost) broadcast(data);
             } else if (data.type === "managers_sync") {
                 state.managers = data.managers || state.managers;
@@ -455,7 +561,7 @@
                 const sender = state.managers.find(m => m.id === data.bidderId || m.name === data.bidderName);
                 processBid(sender ? sender.id : data.bidderId, data.inc);
             } else if (data.type === "room_closed") {
-                cleanupRoom("Oda kurucu tarafından kapatıldı.");
+                cleanupRoom("Server kapatıldı / Oda sonlandırıldı.");
             } else if (data.type === "start_game") {
                 state.deck = data.deck || [];
                 state.lotIdx = data.lotIdx || 0;
@@ -463,7 +569,7 @@
                 state.highBidderId = data.highBidderId || null;
                 state.managers = data.managers || state.managers;
                 if (state.peer && state.peer.id) {
-                    const matched = state.managers.find(m => m.id === state.peer.id || m.name === state.myName);
+                    const matched = state.managers.find(m => m.id === state.peer.id || m.name === getDisplayName());
                     if (matched) state.myId = matched.id;
                 }
                 state.timerSec = data.timerSec || 20;
@@ -510,21 +616,14 @@
             state.peer = null;
             state.roomCode = null;
             state.isHost = false;
+            state.serverRunning = false;
             state.phase = "lobby";
             document.getElementById("room-code-box").classList.add("hidden");
-            const badge = document.getElementById("room-status-badge");
-            badge.textContent = "Hazır";
-            badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300";
             document.getElementById("chat-status").textContent = "Yerel";
-            state.managers = [];
-            ensureStateReady();
+            updateServerButtonUI();
+            state.managers = buildManagersList();
             renderRoomPlayers();
             if (reason) showToast(reason);
-        }
-
-        function leaveRoom() {
-            if (state.isHost) broadcast({ type: "room_closed" });
-            cleanupRoom(state.isHost ? "Oda kapatıldı." : "Odadan ayrıldın.");
         }
 
         function renderRoomPlayers() {
@@ -544,7 +643,7 @@
 
         function startAuction() {
             if (state.roomCode && !state.isHost) return showToast("Müzayedeyi sadece kurucu başlatabilir.");
-            ensureStateReady();
+            state.managers = buildManagersList();
             const pool = [...updatePoolCount()].sort(() => Math.random() - 0.5).slice(0, 24);
             state.deck = pool;
             state.lotIdx = 0;
@@ -591,7 +690,8 @@
                 }
             }, 1000);
 
-            if (!state.roomCode) {
+            // 1v1 modda veya online odada AI botlar asla teklif vermez
+            if (!state.roomCode && state.mode === "4p_ai") {
                 state.aiHandle = setInterval(aiMaybeBid, 1800);
             }
         }
@@ -646,7 +746,7 @@
         }
 
         function aiMaybeBid() {
-            if (state.roomCode || state.phase !== "auction") return;
+            if (state.roomCode || state.mode !== "4p_ai" || state.phase !== "auction") return;
             const player = state.deck[state.lotIdx];
             if (!player || state.timerLeft > 12 || state.timerLeft <= 1) return;
             const aiManagers = state.managers.filter(m => m.isAI && (m.roster || []).length < 7);
@@ -817,7 +917,7 @@
             const text = (input?.value || "").trim();
             if (!text) return;
             const msg = {
-                sender: state.myName,
+                sender: getDisplayName(),
                 icon: state.myIcon,
                 text,
                 time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
@@ -855,6 +955,7 @@
 
         ensureStateReady();
         renderIconPicker();
+        updateServerButtonUI();
         renderRoomPlayers();
         renderAuctionUI();
         renderStandings();
