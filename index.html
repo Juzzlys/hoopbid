@@ -47,7 +47,7 @@
     <div id="motion-bg-vignette" aria-hidden="true"></div>
 
     <!-- Toast Bildirim -->
-    <div id="toast-box" class="hidden fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xl pointer-events-none"></div>
+    <div id="toast-box" class="hidden fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs shadow-xl pointer-events-none"></div>
 
     <!-- Üst Menü -->
     <header class="sticky top-0 z-30 backdrop-blur-md bg-slate-950/80 border-b border-slate-800/80">
@@ -453,12 +453,11 @@
             fcDraftChoices: []
         };
 
-        // Web Audio API ile harici dosya olmadan ses efektleri
         let audioCtx = null;
         function ensureAudioCtx() {
             if (!audioCtx) {
-                const Ctx = window.AudioContext || window.webkitAudioContext;
-                if (Ctx) audioCtx = new Ctx();
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) audioCtx = new AudioContextClass();
             }
             if (audioCtx && audioCtx.state === "suspended") {
                 try { audioCtx.resume(); } catch (e) {}
@@ -776,9 +775,15 @@
                     title.classList.toggle("text-white", !active);
                 }
             });
-            const startBtn = document.getElementById("start-game-btn");
+            const startBtn = document.getElementById("start-main-btn");
             if (startBtn) {
-                startBtn.textContent = state.mode === "draft_2026" ? "Draft'ı Başlat" : "Müzayedeyi Başlat";
+                const btnLabels = {
+                    "1v1": "1v1 Müzayedeyi Başlat",
+                    "4p_ai": "4 Kişilik AI Başlat",
+                    "draft_2026": "NBA 2026 Draft'ı Başlat",
+                    "blitz": "Hızlı Blitz'i Başlat"
+                };
+                startBtn.textContent = btnLabels[state.mode] || "Müzayedeyi Başlat";
             }
             if (state.mode === "blitz") {
                 const tEl = document.getElementById("timer-input");
@@ -1134,13 +1139,21 @@
             if (count) count.textContent = state.managers.length + " KİŞİ";
             if (!wrap) return;
             wrap.innerHTML = state.managers.map((m, i) => `
-                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200">
                     <span>${m.icon || "🏀"}</span>
                     <span>${m.name}</span>
-                    ${i === 0 ? '<span class="text-amber-400 text-[10px]">(Kurucu)</span>' : ""}
-                </span>
+                    ${i === 0 ? '<span class="text-[10px] text-amber-400">(Kurucu)</span>' : (m.isAI ? '<span class="text-[10px] text-sky-400">(AI)</span>' : "")}
+                </div>
             `).join("");
         }
+
+        function startFcDraftDirect() {
+            const sel = document.getElementById("mode-select");
+            if (sel) sel.value = "draft_2026";
+            state.mode = "draft_2026";
+            startAuction();
+        }
+        window.startFcDraftDirect = startFcDraftDirect;
 
         function startAuction() {
             if (state.roomCode && !state.isHost) return showToast("Müzayedeyi sadece kurucu başlatabilir.");
