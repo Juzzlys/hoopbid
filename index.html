@@ -22,7 +22,7 @@
             transition: background-image 0.5s ease;
             will-change: transform, background-image;
         }
-        #motion-bg-layer.bg-animated sv{
+        #motion-bg-layer.bg-animated {
             animation: photoKenBurns 18s ease-in-out infinite alternate;
         }
         #motion-bg-vignette {
@@ -40,18 +40,41 @@
             100% { transform: scale(1.08) translate3d(-1%, 2%, 0); }
         }
         @keyframes draftCardPop {
-            0% { opacity: 0; transform: translateY(18px) scale(0.92); }
-            100% { opacity: 1; transform: translateY(0) scale(1); }
+            0% { opacity: 0; transform: perspective(900px) translateY(26px) rotateX(22deg) scale(0.88); }
+            100% { opacity: 1; transform: perspective(900px) translateY(0) rotateX(0deg) scale(1); }
         }
         .draft-card-anim {
-            animation: draftCardPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+            animation: draftCardPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+            transform-style: preserve-3d;
+            box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+        .court-3d-stage {
+            perspective: 1150px;
+        }
+        .court-3d-board {
+            transform: rotateX(14deg);
+            transform-style: preserve-3d;
+            box-shadow:
+                0 32px 60px -15px rgba(0, 0, 0, 0.85),
+                0 0 0 1px rgba(251, 191, 36, 0.35),
+                inset 0 2px 24px rgba(251, 191, 36, 0.14);
+            transition: transform 0.35s ease;
+        }
+        .court-3d-board:hover {
+            transform: rotateX(8deg);
         }
         .court-slot {
-            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            transform: translateZ(18px);
+            transform-style: preserve-3d;
+            box-shadow: 0 14px 28px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.25s ease;
         }
         .court-slot:hover {
-            transform: translateY(-3px) scale(1.04);
-            box-shadow: 0 10px 24px rgba(245, 158, 11, 0.28);
+            transform: translateZ(34px) translateY(-6px) scale(1.06);
+            box-shadow: 0 24px 40px -10px rgba(245, 158, 11, 0.38);
+        }
+        .ui-3d-panel {
+            box-shadow: 0 22px 48px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07);
         }
     </style>
 </head>
@@ -234,11 +257,11 @@
                 <div id="fc-draft-panel" class="hidden rounded-2xl bg-slate-900/90 backdrop-blur border border-amber-400/50 p-5 space-y-5 shadow-2xl">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <div class="text-[11px] font-black uppercase tracking-widest text-amber-400">EA FC / NBA 2026 DRAFT</div>
+                            <div class="text-[11px] font-black uppercase tracking-widest text-amber-400">EA FC / NBA 2026 3D DRAFT</div>
                             <h3 id="fc-draft-slot-title" class="text-xl font-black text-white">Saha veya Yedek Slotuna Tıkla</h3>
                         </div>
                         <div class="flex items-center gap-2">
-                            <span id="fc-draft-progress" class="px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-xs font-black text-emerald-400">0 / 7 Seçildi</span>
+                            <span id="fc-draft-progress" class="px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-xs font-black text-emerald-400">0 / 12 Seçildi</span>
                             <button type="button" onclick="closeAuctionAndReturn()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs">Draft'ı Kapat</button>
                         </div>
                     </div>
@@ -246,17 +269,20 @@
                     <!-- 5'li Hareketli Kart Seçim Şeridi -->
                     <div id="fc-draft-choices" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
 
-                    <!-- İnteraktif Basketbol Sahası (Tıklanabilir İlk 5 + Yedek Kulübesi) -->
-                    <div class="space-y-3 pt-2">
-                        <div class="relative rounded-2xl border-2 border-amber-400/40 overflow-hidden p-4 sm:p-6 min-h-[270px] flex flex-col justify-between gap-5" style="background: radial-gradient(circle at 50% 0%, rgba(251,191,36,0.22), transparent 60%), linear-gradient(180deg, #1b2838 0%, #0f172a 100%);">
+                    <!-- 3D İnteraktif Basketbol Sahası (Tıklanabilir İlk 5 + 7 Yedek Kulübesi) -->
+                    <div class="court-3d-stage space-y-4 pt-2">
+                        <div class="court-3d-board relative rounded-2xl border-2 border-amber-400/50 overflow-hidden p-5 sm:p-7 min-h-[290px] flex flex-col justify-between gap-6" style="background: radial-gradient(circle at 50% 0%, rgba(251,191,36,0.28), transparent 62%), linear-gradient(180deg, #1e2d40 0%, #0f172a 100%);">
                             <!-- Saha çizgileri -->
-                            <div class="pointer-events-none absolute inset-x-1/4 top-0 h-24 border-2 border-t-0 border-amber-200/20 rounded-b-full"></div>
-                            <div class="pointer-events-none absolute inset-x-[12%] bottom-0 h-16 border-2 border-b-0 border-amber-200/15 rounded-t-full"></div>
+                            <div class="pointer-events-none absolute inset-x-1/4 top-0 h-24 border-2 border-t-0 border-amber-200/25 rounded-b-full"></div>
+                            <div class="pointer-events-none absolute inset-x-[12%] bottom-0 h-16 border-2 border-b-0 border-amber-200/20 rounded-t-full"></div>
                             <div id="fc-draft-court" class="relative z-10 flex flex-col gap-5 items-center justify-center"></div>
                         </div>
-                        <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-3.5">
-                            <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">Yedek Kulübesi (Bench)</div>
-                            <div id="fc-draft-bench" class="grid grid-cols-2 gap-3"></div>
+                        <div class="ui-3d-panel rounded-2xl bg-slate-950/85 border border-slate-700/80 p-4">
+                            <div class="flex items-center justify-between mb-2.5">
+                                <span class="text-[11px] font-black uppercase tracking-wider text-amber-300">Yedek Kulübesi (Bench — 7 Oyuncu)</span>
+                                <span class="text-[10px] font-bold text-slate-400">NBA Maç Günü Aktif Kadro: 12</span>
+                            </div>
+                            <div id="fc-draft-bench" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5"></div>
                         </div>
                     </div>
                 </div>
@@ -438,7 +464,7 @@
             draftPickNo: 0,
             fcDraftStep: 0,
             fcDraftChoices: [],
-            fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null },
+            fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null },
             fcActiveSlotKey: "PG"
         };
 
@@ -1167,14 +1193,14 @@
                 clearInterval(state.aiHandle);
                 state.fcDraftStep = 0;
                 state.draftPickNo = 0;
-                state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null };
+                state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null };
                 state.fcActiveSlotKey = "PG";
                 state.phase = "draft_fc";
                 switchTab("auction");
                 renderFcDraftCourt();
                 dealFcDraftChoices("PG");
                 renderAuctionUI();
-                showToast("FIFA / NBA 2026 Draft başladı! Sahanın içinden mevki seçebilirsin.");
+                showToast("3D NBA 2026 Draft başladı! İlk 5 + 7 yedek kadronu kur.");
                 return;
             }
             const pool = document.getElementById("pool-select")?.value || "all";
@@ -1213,8 +1239,13 @@
             SF: { pos: "SF", label: "SF • Kısa Forvet" },
             PF: { pos: "PF", label: "PF • Uzun Forvet" },
             C:  { pos: "C",  label: "C • Pivot" },
-            B1: { pos: "ALL", label: "6. Adam (Yedek)" },
-            B2: { pos: "ALL", label: "Rotasyon (Yedek)" }
+            B1: { pos: "ALL", label: "6. Adam (Yedek 1)" },
+            B2: { pos: "ALL", label: "Rotasyon (Yedek 2)" },
+            B3: { pos: "ALL", label: "Rotasyon (Yedek 3)" },
+            B4: { pos: "ALL", label: "Rotasyon (Yedek 4)" },
+            B5: { pos: "ALL", label: "Rotasyon (Yedek 5)" },
+            B6: { pos: "ALL", label: "Rotasyon (Yedek 6)" },
+            B7: { pos: "ALL", label: "Rotasyon (Yedek 7)" }
         };
 
         function renderFcDraftCourt() {
@@ -1222,37 +1253,40 @@
             const benchEl = document.getElementById("fc-draft-bench");
             if (!courtEl || !benchEl) return;
 
-            const makeSlotBtn = (key, shortLabel) => {
+            const makeSlotBtn = (key, shortLabel, compact = false) => {
                 const p = state.fcDraftSlots[key];
                 const isActive = state.fcActiveSlotKey === key;
                 const border = isActive
-                    ? "border-amber-400 ring-2 ring-amber-400/50 bg-amber-400/10"
-                    : (p ? "border-emerald-500/60 bg-slate-900/90" : "border-slate-600/80 border-dashed bg-slate-950/60 hover:border-amber-400/70");
+                    ? "border-amber-400 ring-2 ring-amber-400/60 bg-amber-400/15"
+                    : (p ? "border-emerald-400/70 bg-slate-900/95" : "border-slate-500/70 border-dashed bg-slate-950/65 hover:border-amber-400/80");
+                const sizeClass = compact ? "w-full p-1.5" : "w-28 sm:w-32 p-2";
+                const imgClass = compact ? "w-10 h-10" : "w-12 h-12";
                 if (p) {
                     return `
-                    <button type="button" onclick="selectFcSlot('${key}')" class="court-slot w-28 sm:w-32 p-2 rounded-xl border-2 ${border} text-center">
+                    <button type="button" onclick="selectFcSlot('${key}')" class="court-slot ${sizeClass} rounded-xl border-2 ${border} text-center">
                         <div class="flex items-center justify-between text-[9px] font-black mb-1">
                             <span class="px-1 py-0.5 rounded bg-amber-400 text-slate-950">${shortLabel}</span>
-                            <span class="text-emerald-300">OVR ${p.ovr || 85}</span>
+                            <span class="text-emerald-300">${compact ? p.ovr || 85 : "OVR " + (p.ovr || 85)}</span>
                         </div>
-                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-12 h-12 mx-auto rounded-lg object-cover bg-slate-950">
+                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="${imgClass} mx-auto rounded-lg object-cover bg-slate-950">
                         <div class="text-[10px] font-black text-white truncate mt-1">${p.name}</div>
                         <div class="text-[9px] text-amber-300/90 truncate">${p.team || "NBA"}</div>
                     </button>`;
                 }
                 return `
-                <button type="button" onclick="selectFcSlot('${key}')" class="court-slot w-28 sm:w-32 h-24 p-2 rounded-xl border-2 ${border} flex flex-col items-center justify-center gap-1">
+                <button type="button" onclick="selectFcSlot('${key}')" class="court-slot ${compact ? "w-full h-24 p-1.5" : "w-28 sm:w-32 h-24 p-2"} rounded-xl border-2 ${border} flex flex-col items-center justify-center gap-1">
                     <span class="text-lg text-amber-400">+</span>
-                    <span class="text-[11px] font-black text-white">${shortLabel}</span>
+                    <span class="text-[10px] font-black text-white">${shortLabel}</span>
                     <span class="text-[9px] text-slate-400">Seçmek için bas</span>
                 </button>`;
             };
 
             courtEl.innerHTML = `
-                <div class="flex items-center justify-center gap-6 sm:gap-12">${makeSlotBtn("SF", "SF")}${makeSlotBtn("C", "C")}${makeSlotBtn("PF", "PF")}</div>
+                <div class="flex items-center justify-center gap-5 sm:gap-12">${makeSlotBtn("SF", "SF")}${makeSlotBtn("C", "C")}${makeSlotBtn("PF", "PF")}</div>
                 <div class="flex items-center justify-center gap-8 sm:gap-16">${makeSlotBtn("PG", "PG")}${makeSlotBtn("SG", "SG")}</div>
             `;
-            benchEl.innerHTML = `${makeSlotBtn("B1", "YEDEK 1")}${makeSlotBtn("B2", "YEDEK 2")}`;
+            benchEl.innerHTML = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"]
+                .map((k, i) => makeSlotBtn(k, `Y${i + 1}`, true)).join("");
         }
 
         function selectFcSlot(key) {
@@ -1266,11 +1300,11 @@
             const keys = Object.keys(FC_SLOT_META);
             const filledCount = keys.filter(k => !!state.fcDraftSlots[k]).length;
             const progEl = document.getElementById("fc-draft-progress");
-            if (progEl) progEl.textContent = `${filledCount} / 7 Seçildi`;
+            if (progEl) progEl.textContent = `${filledCount} / ${keys.length} Seçildi`;
 
-            if (filledCount >= 7) {
+            if (filledCount >= keys.length) {
                 state.phase = "league";
-                showToast("Draft tamamlandı! Canlı Lige geçiliyor.");
+                showToast("12 kişilik NBA Draft kadron tamamlandı! Canlı Lige geçiliyor.");
                 switchTab("league");
                 return;
             }
