@@ -6,6 +6,22 @@
     <title>NBA Draft Arena 2026 — Online Müzayede & 3D Draft</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script>
+        if (typeof window.handlePlayerImgError !== "function") {
+            window.handlePlayerImgError = function (img) {
+                if (!img || img.dataset.earlyFallbackApplied) return;
+                img.dataset.earlyFallbackApplied = "1";
+                const nbaId = Number(img.dataset.nbaId || 0);
+                if (nbaId && !String(img.src || "").includes("ak-static.cms.nba.com")) {
+                    img.dataset.earlyFallbackApplied = "";
+                    img.src = `https://ak-static.cms.nba.com/wp-content/uploads/headshots/nba/latest/260x190/${nbaId}.png`;
+                    return;
+                }
+                const label = encodeURIComponent(String(img.dataset.playerName || img.alt || "NBA").slice(0, 12));
+                img.src = `https://placehold.co/160x160/0f172a/fbbf24?text=${label}`;
+            };
+        }
+    </script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap');
         body { font-family: 'Inter', sans-serif; overflow-x: hidden; }
@@ -406,13 +422,37 @@
     </main>
 
     <script>
+        function getPlayerPhotoUrl(player) {
+            if (!player) return "https://placehold.co/160x160/0f172a/fbbf24?text=NBA";
+            if (player.nbaId) {
+                return `https://cdn.nba.com/headshots/nba/latest/1040x760/${Number(player.nbaId)}.png`;
+            }
+            const label = encodeURIComponent((player.name || "NBA").slice(0, 12));
+            return `https://placehold.co/160x160/0f172a/fbbf24?text=${label}`;
+        }
+        window.getPlayerPhotoUrl = getPlayerPhotoUrl;
+
+        function handlePlayerImgError(img) {
+            if (!img || img.dataset.fallbackApplied) return;
+            img.dataset.fallbackApplied = "1";
+            const nbaId = Number(img.dataset.nbaId || 0);
+            if (nbaId && !img.src.includes("ak-static.cms.nba.com")) {
+                img.dataset.fallbackApplied = "";
+                img.src = `https://ak-static.cms.nba.com/wp-content/uploads/headshots/nba/latest/260x190/${nbaId}.png`;
+                return;
+            }
+            const name = encodeURIComponent((img.dataset.playerName || img.alt || "NBA").slice(0, 12));
+            img.src = `https://placehold.co/160x160/0f172a/fbbf24?text=${name}`;
+        }
+        window.handlePlayerImgError = handlePlayerImgError;
+
         const PLAYER_POOL = [
             { id: "p1", nbaId: 893, name: "Michael Jordan", pos: "SG", era: "1990s", team: "Chicago Bulls", num: 23, ovr: 99, color: "#dc2626", pool: "legends" },
             { id: "p2", nbaId: 2544, name: "LeBron James", pos: "SF", era: "2010s", team: "Los Angeles Lakers", num: 23, ovr: 98, color: "#7e22ce", pool: "modern" },
             { id: "p3", nbaId: 201939, name: "Stephen Curry", pos: "PG", era: "2010s", team: "Golden State Warriors", num: 30, ovr: 97, color: "#2563eb", pool: "modern" },
             { id: "p4", nbaId: 203999, name: "Nikola Jokic", pos: "C", era: "2020s", team: "Denver Nuggets", num: 15, ovr: 98, color: "#eab308", pool: "modern" },
             { id: "p5", nbaId: 1629029, name: "Luka Doncic", pos: "PG", era: "2020s", team: "Los Angeles Lakers", num: 77, ovr: 96, color: "#7e22ce", pool: "modern" },
-            { id: "p6", nbaId: 203507, name: "Giannis Antetokounmpo", pos: "PF", era: "2020s", team: "Milwaukee Bucks", num: 34, ovr: 97, color: "#15803d", pool: "modern" },
+            { id: "p6", nbaId: 203507, name: "Giannis Antetokounmpo", pos: "PF", era: "2026-27", team: "Miami Heat", num: 7, ovr: 97, color: "#991b1b", pool: "modern" },
             { id: "p7", nbaId: 977, name: "Kobe Bryant", pos: "SG", era: "2000s", team: "Los Angeles Lakers", num: 24, ovr: 97, color: "#9333ea", pool: "legends" },
             { id: "p8", nbaId: 1449, name: "Larry Bird", pos: "SF", era: "1980s", team: "Boston Celtics", num: 33, ovr: 96, color: "#16a34a", pool: "legends" },
             { id: "p9", nbaId: 77142, name: "Magic Johnson", pos: "PG", era: "1980s", team: "Los Angeles Lakers", num: 32, ovr: 96, color: "#7c3aed", pool: "legends" },
@@ -420,8 +460,8 @@
             { id: "p11", nbaId: 165, name: "Hakeem Olajuwon", pos: "C", era: "1990s", team: "Houston Rockets", num: 34, ovr: 96, color: "#b91c1c", pool: "legends" },
             { id: "p12", nbaId: 406, name: "Shaquille O'Neal", pos: "C", era: "2000s", team: "Los Angeles Lakers", num: 34, ovr: 97, color: "#6d28d9", pool: "legends" },
             { id: "p13", nbaId: 201142, name: "Kevin Durant", pos: "SF", era: "2010s", team: "Phoenix Suns", num: 35, ovr: 96, color: "#ea580c", pool: "modern" },
-            { id: "p14", nbaId: 203992, name: "Bogdan Bogdanovic", pos: "SG", era: "2024-25", team: "LA Clippers", num: 13, ovr: 86, color: "#dc2626", pool: "eu_tr" },
-            { id: "p15", nbaId: 1630578, name: "Alperen Sengun", pos: "C", era: "2024-25", team: "Houston Rockets", num: 28, ovr: 90, color: "#dc2626", pool: "eu_tr" },
+            { id: "p14", nbaId: 203992, name: "Bogdan Bogdanovic", pos: "SG", era: "2026-27", team: "Houston Rockets", num: 31, ovr: 86, color: "#dc2626", pool: "eu_tr" },
+            { id: "p15", nbaId: 1630578, name: "Alperen Sengun", pos: "C", era: "2026-27", team: "Houston Rockets", num: 28, ovr: 90, color: "#dc2626", pool: "eu_tr" },
             { id: "p16", nbaId: 2045, name: "Hedo Turkoglu", pos: "SF", era: "2000s", team: "Orlando Magic", num: 15, ovr: 88, color: "#2563eb", pool: "eu_tr" },
             { id: "p17", nbaId: 2562, name: "Mehmet Okur", pos: "C", era: "2000s", team: "Utah Jazz", num: 13, ovr: 87, color: "#0f766e", pool: "eu_tr" },
             { id: "p18", nbaId: 1717, name: "Dirk Nowitzki", pos: "PF", era: "2010s", team: "Dallas Mavericks", num: 41, ovr: 95, color: "#1d4ed8", pool: "eu_tr" },
@@ -431,7 +471,7 @@
             { id: "p22", nbaId: 1630162, name: "Anthony Edwards", pos: "SG", era: "2025-26", team: "Minnesota Timberwolves", num: 5, ovr: 94, color: "#1e3a8a", pool: "modern" },
             { id: "p23", nbaId: 78049, name: "Bill Russell", pos: "C", era: "1960s", team: "Boston Celtics", num: 6, ovr: 97, color: "#047857", pool: "legends" },
             { id: "p24", nbaId: 76375, name: "Wilt Chamberlain", pos: "C", era: "1960s", team: "Golden State Warriors", num: 13, ovr: 97, color: "#ca8a04", pool: "legends" },
-            { id: "p25", nbaId: 1626164, name: "Devin Booker", pos: "SG", era: "2025-26", team: "Phoenix Suns", num: 1, ovr: 92, color: "#ea580c", pool: "modern" },
+            { id: "p25", nbaId: 1626164, name: "Devin Booker", pos: "SG", era: "2026-27", team: "Phoenix Suns", num: 15, ovr: 92, color: "#ea580c", pool: "modern" },
             { id: "p26", nbaId: 1628973, name: "Jalen Brunson", pos: "PG", era: "2025-26", team: "New York Knicks", num: 11, ovr: 93, color: "#2563eb", pool: "modern" },
             { id: "p27", nbaId: 1628378, name: "Donovan Mitchell", pos: "SG", era: "2025-26", team: "Cleveland Cavaliers", num: 45, ovr: 92, color: "#9f1239", pool: "modern" },
             { id: "p28", nbaId: 1629630, name: "Ja Morant", pos: "PG", era: "2025-26", team: "Memphis Grizzlies", num: 12, ovr: 91, color: "#3b82f6", pool: "modern" },
@@ -443,14 +483,69 @@
             { id: "p34", nbaId: 1631114, name: "Jalen Williams", pos: "SF", era: "2025-26", team: "Oklahoma City Thunder", num: 8, ovr: 89, color: "#0284c7", pool: "draft26" },
             { id: "p35", nbaId: 1641706, name: "Brandon Miller", pos: "SF", era: "2025-26", team: "Charlotte Hornets", num: 24, ovr: 86, color: "#0891b2", pool: "draft26" },
             { id: "p36", nbaId: 1630596, name: "Evan Mobley", pos: "PF", era: "2025-26", team: "Cleveland Cavaliers", num: 4, ovr: 89, color: "#881337", pool: "draft26" },
-            { id: "p37", nbaId: 1630567, name: "Scottie Barnes", pos: "SF", era: "2025-26", team: "Toronto Raptors", num: 4, ovr: 88, color: "#dc2626", pool: "draft26" },
+            { id: "p37", nbaId: 1630567, name: "Scottie Barnes", pos: "SF", era: "2026-27", team: "Toronto Raptors", num: 4, ovr: 88, color: "#dc2626", pool: "draft26" },
             { id: "p38", nbaId: 1630532, name: "Franz Wagner", pos: "SF", era: "2025-26", team: "Orlando Magic", num: 22, ovr: 88, color: "#1d4ed8", pool: "eu_tr" },
             { id: "p39", nbaId: 1627734, name: "Domantas Sabonis", pos: "C", era: "2025-26", team: "Sacramento Kings", num: 11, ovr: 89, color: "#7e22ce", pool: "eu_tr" },
             { id: "p40", nbaId: 1628374, name: "Lauri Markkanen", pos: "PF", era: "2025-26", team: "Utah Jazz", num: 23, ovr: 88, color: "#0f766e", pool: "eu_tr" }
         ];
 
+        // NBA.com 2026-27 kadro ve mevki eşleştirme haritası
+        const NBA_COM_ROSTER_2026 = {
+            "precious achiuwa": { pos: "PF", team: "Sacramento Kings", num: 9 },
+            "darius acuff jr.": { pos: "PG", team: "Sacramento Kings", num: 5 },
+            "steven adams": { pos: "C", team: "Houston Rockets", num: 12 },
+            "bam adebayo": { pos: "C", team: "Miami Heat", num: 13 },
+            "jonas aidoo": { pos: "C", team: "Utah Jazz", num: 0 },
+            "michael ajayi": { pos: "SG", team: "Charlotte Hornets", num: 10 },
+            "jaden akins": { pos: "SG", team: "New York Knicks", num: 14 },
+            "santi aldama": { pos: "PF", team: "Dallas Mavericks", num: 34 },
+            "nickeil alexander-walker": { pos: "SG", team: "Atlanta Hawks", num: 7 },
+            "grayson allen": { pos: "SG", team: "Charlotte Hornets", num: 8 },
+            "jarrett allen": { pos: "C", team: "Cleveland Cavaliers", num: 31 },
+            "jose alvarado": { pos: "PG", team: "New York Knicks", num: 5 },
+            "nate ament": { pos: "PF", team: "Milwaukee Bucks", num: 15 },
+            "christian anderson": { pos: "PG", team: "Charlotte Hornets", num: 5 },
+            "kyle anderson": { pos: "SF", team: "Toronto Raptors", num: 13 },
+            "giannis antetokounmpo": { pos: "PF", team: "Miami Heat", num: 7 },
+            "og anunoby": { pos: "SF", team: "New York Knicks", num: 8 },
+            "zack austin": { pos: "SG", team: "Cleveland Cavaliers", num: 55 },
+            "deni avdija": { pos: "SF", team: "Portland Trail Blazers", num: 8 },
+            "tobe awaka": { pos: "PF", team: "Chicago Bulls", num: 19 },
+            "deandre ayton": { pos: "C", team: "Washington Wizards", num: 8 },
+            "marvin bagley iii": { pos: "PF", team: "Denver Nuggets", num: 3 },
+            "ace bailey": { pos: "SF", team: "Utah Jazz", num: 19 },
+            "lamelo ball": { pos: "PG", team: "Minnesota Timberwolves", num: 1 },
+            "mo bamba": { pos: "C", team: "Utah Jazz", num: 44 },
+            "paolo banchero": { pos: "PF", team: "Orlando Magic", num: 5 },
+            "desmond bane": { pos: "SG", team: "Orlando Magic", num: 3 },
+            "dominick barlow": { pos: "PF", team: "Philadelphia 76ers", num: 25 },
+            "harrison barnes": { pos: "SF", team: "San Antonio Spurs", num: 40 },
+            "scottie barnes": { pos: "SF", team: "Toronto Raptors", num: 4 },
+            "brooks barnhizer": { pos: "SG", team: "Oklahoma City Thunder", num: 23 },
+            "rj barrett": { pos: "SF", team: "Toronto Raptors", num: 9 },
+            "charles bassey": { pos: "C", team: "Golden State Warriors", num: 28 },
+            "jamison battle": { pos: "SF", team: "Toronto Raptors", num: 77 },
+            "bradley beal": { pos: "SG", team: "LA Clippers", num: 3 },
+            "reece beekman": { pos: "PG", team: "NBA Free Agent", num: 1 },
+            "joan beringer": { pos: "PF", team: "Minnesota Timberwolves", num: 19 },
+            "saddiq bey": { pos: "SF", team: "New Orleans Pelicans", num: 41 },
+            "tarik biberovic": { pos: "SF", team: "Dallas Mavericks", num: 13 },
+            "tyler bilodeau": { pos: "PF", team: "Brooklyn Nets", num: 34 },
+            "goga bitadze": { pos: "C", team: "Orlando Magic", num: 35 },
+            "nate bittle": { pos: "C", team: "Toronto Raptors", num: 12 },
+            "anthony black": { pos: "PG", team: "Orlando Magic", num: 0 },
+            "leaky black": { pos: "SF", team: "Sacramento Kings", num: 19 },
+            "bogdan bogdanovic": { pos: "SG", team: "Houston Rockets", num: 31 },
+            "adem bona": { pos: "PF", team: "Philadelphia 76ers", num: 30 },
+            "devin booker": { pos: "SG", team: "Phoenix Suns", num: 15 },
+            "cameron boozer": { pos: "PF", team: "Memphis Grizzlies", num: 27 },
+            "kylan boswell": { pos: "PG", team: "Charlotte Hornets", num: 18 },
+            "jamaree bouyea": { pos: "PG", team: "Phoenix Suns", num: 17 }
+        };
+
         // Gerçek pozisyon eşleştirme haritası (otomatik çekilen oyuncular için yanlış mevkiyi önler)
         const KNOWN_POSITIONS = {
+            ...Object.fromEntries(Object.entries(NBA_COM_ROSTER_2026).map(([k, v]) => [k, v.pos])),
             "demarcus cousins": "C",
             "precious achiuwa": "PF",
             "p.j. tucker": "PF",
@@ -493,398 +588,294 @@
             "myles turner": "C",
             "brook lopez": "C",
             "nikola vucevic": "C",
-            "kristaps porzingis": "C"
+            "kristaps porzingis": "C",
+            "george hill": "PG",
+            "carmelo anthony": "SF",
+            "john collins": "PF",
+            "alex len": "C",
+            "ed davis": "C",
+            "charlie brown jr.": "SF",
+            "mfiondu kabengele": "C",
+            "deandre ayton": "C",
+            "jusuf nurkic": "C",
+            "ivica zubac": "C",
+            "clint capela": "C",
+            "walker kessler": "C",
+            "jakob poeltl": "C",
+            "daniel gafford": "C",
+            "jonas valanciunas": "C",
+            "steven adams": "C",
+            "dwight howard": "C",
+            "kevin love": "PF",
+            "tobias harris": "PF",
+            "aaron gordon": "PF",
+            "jerami grant": "PF",
+            "cam johnson": "SF",
+            "rj barrett": "SF",
+            "tyler herro": "SG",
+            "cj mccollum": "SG",
+            "desmond bane": "SG",
+            "anfernee simons": "SG",
+            "jalen green": "SG",
+            "austin reaves": "SG",
+            "malik monk": "SG",
+            "norman powell": "SG",
+            "lonzo ball": "PG",
+            "ricky rubio": "PG",
+            "mike conley": "PG",
+            "jrue holiday": "PG",
+            "marcus smart": "PG",
+            "alex caruso": "PG",
+            "ben simmons": "PG",
+            "russell westbrook": "PG",
+            // NBA.com Show Historic (Tarihi Efsaneler)
+            "kareem abdul-jabbar": "C",
+            "oscar robertson": "PG",
+            "jerry west": "SG",
+            "julius erving": "SF",
+            "moses malone": "C",
+            "charles barkley": "PF",
+            "karl malone": "PF",
+            "john stockton": "PG",
+            "scottie pippen": "SF",
+            "allen iverson": "SG",
+            "dwyane wade": "SG",
+            "kevin garnett": "PF",
+            "steve nash": "PG",
+            "jason kidd": "PG",
+            "ray allen": "SG",
+            "reggie miller": "SG",
+            "patrick ewing": "C",
+            "david robinson": "C",
+            "dennis rodman": "PF",
+            "vince carter": "SF",
+            "tracy mcgrady": "SG",
+            "manu ginobili": "SG",
+            "tony parker": "PG",
+            "yao ming": "C",
+            "dikembe mutombo": "C",
+            "penny hardaway": "PG",
+            "grant hill": "SF",
+            "chris webber": "PF",
+            "alonzo mourning": "C",
+            "clyde drexler": "SG",
+            "dominique wilkins": "SF",
+            "isaiah thomas": "PG",
+            "pete maravich": "SG",
+            "elgin baylor": "SF",
+            "bob cousy": "PG",
+            "george mikan": "C",
+            "rick barry": "SF",
+            "dave cowens": "C",
+            "wes unseld": "C",
+            "willis reed": "C",
+            "artis gilmore": "C",
+            "bernard king": "SF",
+            "alex english": "SF",
+            "mitch richmond": "SG",
+            "shawn kemp": "PF",
+            "gary payton": "PG",
+            "alonzo gee": "SF"
         };
+
+        const HISTORIC_NAMES_SET = new Set([
+            "michael jordan", "larry bird", "magic johnson", "tim duncan", "hakeem olajuwon",
+            "shaquille o'neal", "kobe bryant", "bill russell", "wilt chamberlain", "dirk nowitzki",
+            "hedo turkoglu", "mehmet okur", "kareem abdul-jabbar", "oscar robertson", "jerry west",
+            "julius erving", "moses malone", "charles barkley", "karl malone", "john stockton",
+            "scottie pippen", "allen iverson", "dwyane wade", "kevin garnett", "steve nash",
+            "jason kidd", "ray allen", "reggie miller", "patrick ewing", "david robinson",
+            "dennis rodman", "vince carter", "tracy mcgrady", "manu ginobili", "tony parker",
+            "yao ming", "dikembe mutombo", "penny hardaway", "grant hill", "chris webber",
+            "alonzo mourning", "clyde drexler", "dominique wilkins", "isaiah thomas", "pete maravich",
+            "elgin baylor", "bob cousy", "george mikan", "rick barry", "dave cowens",
+            "wes unseld", "willis reed", "artis gilmore", "bernard king", "alex english",
+            "mitch richmond", "shawn kemp", "gary payton"
+        ]);
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
 
-        const BG_PHOTOS = {
-            court_1: { animated: false, url: "https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=1920&q=80" },
-            court_2: { animated: false, url: "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80" },
-            court_3: { animated: false, url: "https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=1920&q=80" },
-            court_4: { animated: true, url: "https://images.unsplash.com/photo-1574623452334-1e0ac2b3ccb4?auto=format&fit=crop&w=1920&q=80" },
-            court_5: { animated: true, url: "https://images.unsplash.com/photo-1505666287802-931dc83948e9?auto=format&fit=crop&w=1920&q=80" }
+        const BG_THEMES = {
+            court_1: "linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #451a03 100%)",
+            court_2: "linear-gradient(135deg, #090d16 0%, #132a2e 55%, #064e3b 100%)",
+            court_3: "linear-gradient(135deg, #09090b 0%, #1e1b4b 55%, #312e81 100%)",
+            court_4: "linear-gradient(135deg, #180808 0%, #450a0a 55%, #7c2d12 100%)",
+            court_5: "linear-gradient(135deg, #020617 0%, #0f172a 55%, #1e3a8a 100%)"
         };
 
         const state = {
-            myId: "local-host",
-            myName: "",
+            myId: "me",
+            myName: "Koç",
             myIcon: "🏀",
-            inspectedManagerId: null,
-            bgTheme: "court_1",
-            customPlayers: [],
-            tactic: "pace",
             mode: "1v1",
             phase: "lobby",
-            deck: [],
-            lotIdx: 0,
-            currentBid: 10,
-            highBidderId: null,
-            passedIds: [],
-            managers: [],
-            chat: [],
-            chatTimestamps: [],
-            peerChatLimits: {},
-            chatMinimized: false,
-            roomCode: null,
+            tactic: "pace",
+            poolFilter: "all",
+            bgTheme: "court_1",
+            customBgUrl: "",
+            customBgAnim: false,
+            soundEnabled: true,
+            roomCode: "",
             isHost: false,
             serverRunning: false,
             peer: null,
             connections: [],
-            hostConn: null,
-            timerSec: 20,
-            timerLeft: 20,
-            timerHandle: null,
-            aiHandle: null,
-            soundEnabled: true,
+            managers: [
+                { id: "me", name: "Koç", icon: "🏀", budget: 180, roster: [], wins: 0, losses: 0 }
+            ],
+            inspectedManagerId: "me",
+            customPlayers: [],
+            chat: [
+                {
+                    id: "welcome-1",
+                    sender: "Sistem",
+                    icon: "🏀",
+                    text: "NBA Draft Arena 2026 hazır. 3D Draft için Lobi'den NBA 2026 Draft seçip başlatabilirsin.",
+                    time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+                }
+            ],
+            chatMinimized: false,
+            peerChatLimits: {},
+            savedDrafts: [],
+            totalDraftsCount: 0,
             draftPickNo: 0,
             fcDraftStep: 0,
-            fcDraftChoices: [],
-            fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null },
             fcActiveSlotKey: "PG",
-            savedDrafts: [],
-            totalDraftsCount: 0
+            fcDraftChoices: [],
+            fcDraftChoicesBySlot: {},
+            fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null },
+            timerHandle: null,
+            aiHandle: null
         };
 
-        let audioCtx = null;
-        function ensureAudioCtx() {
-            if (!audioCtx) {
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (AudioContextClass) audioCtx = new AudioContextClass();
+        function ensureStateReady() {
+            if (!state.myId) state.myId = "me";
+            if (!Array.isArray(state.managers) || !state.managers.length) {
+                state.managers = [{ id: state.myId, name: state.myName || "Koç", icon: state.myIcon || "🏀", budget: 180, roster: [], wins: 0, losses: 0 }];
             }
-            if (audioCtx && audioCtx.state === "suspended") {
-                try { audioCtx.resume(); } catch (e) {}
+            if (!state.managers.some(m => m.id === state.myId)) {
+                state.managers.unshift({ id: state.myId, name: state.myName || "Koç", icon: state.myIcon || "🏀", budget: 180, roster: [], wins: 0, losses: 0 });
             }
-            return audioCtx;
-        }
-
-        function playTone(freq, duration, type = "sine", volume = 0.08, delay = 0) {
-            if (!state.soundEnabled) return;
-            const ctx = ensureAudioCtx();
-            if (!ctx) return;
-            try {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = type;
-                osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-                gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
-                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(ctx.currentTime + delay);
-                osc.stop(ctx.currentTime + delay + duration);
-            } catch (e) {}
-        }
-
-        function playBidSound() {
-            playTone(520, 0.08, "triangle", 0.09, 0);
-            playTone(780, 0.1, "triangle", 0.07, 0.06);
-        }
-
-        function playTickSound() {
-            playTone(880, 0.06, "sine", 0.05, 0);
-        }
-
-        function playDraftChime() {
-            playTone(523.25, 0.18, "triangle", 0.09, 0);
-            playTone(659.25, 0.18, "triangle", 0.09, 0.12);
-            playTone(783.99, 0.28, "triangle", 0.1, 0.24);
-            playTone(1046.5, 0.45, "sine", 0.11, 0.36);
-        }
-
-        function toggleSound() {
-            state.soundEnabled = !state.soundEnabled;
-            const btn = document.getElementById("sound-toggle-btn");
-            if (btn) btn.textContent = state.soundEnabled ? "🔊" : "🔇";
-            showToast(state.soundEnabled ? "Ses efektleri açıldı." : "Ses efektleri kapatıldı.");
-        }
-        window.toggleSound = toggleSound;
-
-        function showDraftBanner(winner, player, paid, pickNo) {
-            const banner = document.getElementById("draft-banner");
-            if (!banner || !player) return;
-            document.getElementById("draft-banner-pick").textContent = `WITH THE #${pickNo} PICK`;
-            document.getElementById("draft-banner-team").textContent = `${winner ? (winner.icon + " " + winner.name) : "Draft"} selects...`;
-            const img = document.getElementById("draft-banner-img");
-            if (img) {
-                img.dataset.fallbackApplied = "0";
-                img.dataset.playerName = player.name;
-                img.dataset.playerColor = player.color;
-                img.dataset.playerNum = String(player.num || 0);
-                img.src = getPlayerPhotoUrl(player);
-            }
-            document.getElementById("draft-banner-name").textContent = player.name;
-            document.getElementById("draft-banner-pos").textContent = `${player.pos} • ${player.team}`;
-            document.getElementById("draft-banner-ovr").textContent = `OVR ${player.ovr || 85}`;
-            document.getElementById("draft-banner-paid").textContent = `$${paid}M`;
-            banner.classList.remove("hidden");
-            clearTimeout(window.__draftBannerTimer);
-            window.__draftBannerTimer = setTimeout(closeDraftBanner, 3200);
-        }
-
-        function closeDraftBanner() {
-            const banner = document.getElementById("draft-banner");
-            if (banner) banner.classList.add("hidden");
-        }
-        window.closeDraftBanner = closeDraftBanner;
-
-        function changeBackgroundTheme() {
-            const sel = document.getElementById("bg-select");
-            const theme = sel ? sel.value : (state.bgTheme || "court_1");
-            state.bgTheme = theme;
-            const layer = document.getElementById("motion-bg-layer");
-            const panel = document.getElementById("custom-bg-panel");
-            if (panel) panel.classList.toggle("hidden", theme !== "custom_bg");
-            if (!layer) return;
-
-            if (theme === "custom_bg") {
-                const anim = document.getElementById("custom-bg-anim")?.checked;
-                layer.classList.toggle("bg-animated", !!anim);
-                return;
-            }
-            const photo = BG_PHOTOS[theme] || BG_PHOTOS.court_1;
-            if (photo && photo.url) {
-                layer.style.backgroundImage = `url('${photo.url}')`;
-                layer.classList.toggle("bg-animated", !!photo.animated);
+            if (!Array.isArray(state.customPlayers)) state.customPlayers = [];
+            if (!Array.isArray(state.chat)) state.chat = [];
+            if (!Array.isArray(state.savedDrafts)) state.savedDrafts = [];
+            if (!state.peerChatLimits || typeof state.peerChatLimits !== "object") state.peerChatLimits = {};
+            if (!state.fcDraftChoicesBySlot || typeof state.fcDraftChoicesBySlot !== "object") state.fcDraftChoicesBySlot = {};
+            if (!state.fcDraftSlots || typeof state.fcDraftSlots !== "object") {
+                state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null };
             }
         }
-        window.changeBackgroundTheme = changeBackgroundTheme;
-
-        function applyCustomBgUrl() {
-            const url = (document.getElementById("custom-bg-url")?.value || "").trim();
-            if (!url) return showToast("Lütfen geçerli bir görsel linki gir.");
-            const layer = document.getElementById("motion-bg-layer");
-            if (layer) layer.style.backgroundImage = `url('${url}')`;
-            showToast("Özel arka plan uygulandı.");
-        }
-        window.applyCustomBgUrl = applyCustomBgUrl;
-
-        function applyCustomBgFile(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = e => {
-                const layer = document.getElementById("motion-bg-layer");
-                if (layer && e.target?.result) {
-                    layer.style.backgroundImage = `url('${e.target.result}')`;
-                    showToast("Özel arka plan yüklendi.");
-                }
-            };
-            reader.readAsDataURL(file);
-        }
-        window.applyCustomBgFile = applyCustomBgFile;
-
-        function toggleCustomBgAnim() {
-            const layer = document.getElementById("motion-bg-layer");
-            const anim = document.getElementById("custom-bg-anim")?.checked;
-            if (layer) layer.classList.toggle("bg-animated", !!anim);
-        }
-        window.toggleCustomBgAnim = toggleCustomBgAnim;
+        window.ensureStateReady = ensureStateReady;
 
         function sanitizeNickname(raw) {
-            if (typeof raw !== "string") return "";
-            return raw.replace(/[^\p{L}\p{N}\s_-]/gu, "").replace(/\s+/g, " ").trimStart().slice(0, 16);
+            return String(raw || "").replace(/[<>]/g, "").slice(0, 16);
+        }
+
+        function getDisplayNameFromRaw(raw) {
+            const cleaned = sanitizeNickname(raw).trim();
+            return cleaned || "Koç";
         }
 
         function getDisplayName() {
-            const cleaned = sanitizeNickname(state.myName).trim();
-            return cleaned.length < 2 ? "Koç" : cleaned;
+            return getDisplayNameFromRaw(state.myName);
         }
 
-        function playerAvatar(name, color, num) {
-            const initials = (name || "HB").split(" ").map(p => p[0]).join("").slice(0, 2).toUpperCase();
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
-                <rect width="120" height="120" rx="20" fill="#0f172a"/>
-                <path d="M24 32 L44 20 L60 30 L76 20 L96 32 L106 60 L92 66 L88 106 L32 106 L28 66 L14 60 Z" fill="${color || "#eab308"}"/>
-                <text x="60" y="70" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="28" font-weight="900">${initials}</text>
-                <text x="60" y="96" text-anchor="middle" fill="#f8fafc" font-family="Arial,sans-serif" font-size="14" font-weight="700">#${num || 0}</text>
-            </svg>`;
-            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
-        }
-
-        function getPlayerPhotoUrl(player) {
-            if (player && player.nbaId) {
-                return `https://cdn.nba.com/headshots/nba/latest/1040x760/${player.nbaId}.png`;
-            }
-            return playerAvatar(player?.name, player?.color, player?.num);
-        }
-
-        function getStartingBid(player) {
-            if (!player) return 8;
-            const ovr = Number(player.ovr) || 85;
-            if (ovr >= 98) return 55;
-            if (ovr >= 96) return 45;
-            if (ovr >= 94) return 35;
-            if (ovr >= 90) return 26;
-            if (ovr >= 87) return 16;
-            return 8;
-        }
-
-        function handlePlayerImgError(img) {
-            if (!img || img.dataset.fallbackApplied === "1") return;
-            img.dataset.fallbackApplied = "1";
-            img.src = playerAvatar(
-                img.dataset.playerName || "HB",
-                img.dataset.playerColor || "#eab308",
-                img.dataset.playerNum || 0
-            );
-        }
-        window.handlePlayerImgError = handlePlayerImgError;
-
-        function buildManagersList() {
-            const budget = Number(document.getElementById("budget-input")?.value) || 180;
-            const list = [{
-                id: state.myId || "local-host",
-                name: getDisplayName(),
-                icon: state.myIcon || "🏀",
-                budget, roster: [], wins: 0, losses: 0, isAI: false
-            }];
-            if (!state.roomCode && state.mode === "4p_ai") {
-                list.push(
-                    { id: "ai-1", name: "Koç Popovich", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true },
-                    { id: "ai-2", name: "Koç Jackson", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true },
-                    { id: "ai-3", name: "Koç Riley", icon: "🤖", budget, roster: [], wins: 0, losses: 0, isAI: true }
-                );
-            }
-            return list;
-        }
-
-        function ensureStateReady() {
-            if (!Array.isArray(state.managers) || state.managers.length === 0) {
-                state.managers = buildManagersList();
-            }
-        }
-
-        function changeGameMode() {
-            state.mode = document.getElementById("mode-select")?.value || "1v1";
-            document.querySelectorAll(".mode-card").forEach(card => {
-                const active = card.dataset.mode === state.mode;
-                card.classList.toggle("border-amber-400", active);
-                card.classList.toggle("ring-1", active);
-                card.classList.toggle("ring-amber-400/40", active);
-                card.classList.toggle("border-slate-800", !active);
-                const title = card.querySelector("div:nth-child(2)");
-                if (title) {
-                    title.classList.toggle("text-amber-400", active);
-                    title.classList.toggle("text-white", !active);
-                }
-            });
-            const startBtn = document.getElementById("start-main-btn");
-            if (startBtn) {
-                const btnLabels = {
-                    "1v1": "1v1 Müzayedeyi Başlat",
-                    "4p_ai": "4 Kişilik AI Başlat",
-                    "draft_2026": "NBA 2026 Draft'ı Başlat",
-                    "blitz": "Hızlı Blitz'i Başlat"
-                };
-                startBtn.textContent = btnLabels[state.mode] || "Müzayedeyi Başlat";
-            }
-            if (state.mode === "blitz") {
-                const tEl = document.getElementById("timer-input");
-                if (tEl) tEl.value = 10;
-            }
-            if (state.mode === "draft_2026") {
-                const pEl = document.getElementById("pool-select");
-                if (pEl) pEl.value = "draft26";
-            }
-            state.managers = buildManagersList();
-            updatePoolCount();
-            renderRoomPlayers();
-            renderAuctionUI();
-            const labels = {
-                "1v1": "1v1 (Botsuz) mod aktif.",
-                "4p_ai": "4 Kişilik (AI Botlu) mod aktif.",
-                "draft_2026": "3D NBA 2026 Draft modu aktif!",
-                "blitz": "Hızlı Blitz (10 sn) modu aktif!"
+        function sanitizeChatPayload(rawMsg) {
+            if (!rawMsg || typeof rawMsg !== "object") return null;
+            const text = String(rawMsg.text || "").replace(/[<>]/g, "").trim().slice(0, 160);
+            if (!text) return null;
+            return {
+                id: String(rawMsg.id || ("m-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6))),
+                sender: getDisplayNameFromRaw(rawMsg.sender || "Koç"),
+                icon: ICONS.includes(rawMsg.icon) ? rawMsg.icon : "🏀",
+                text,
+                time: String(rawMsg.time || new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }))
             };
-            showToast(labels[state.mode] || "Mod güncellendi.");
         }
 
-        function selectModeCard(mode) {
-            const sel = document.getElementById("mode-select");
-            if (sel) sel.value = mode;
-            changeGameMode();
-        }
-        window.selectModeCard = selectModeCard;
-
-        function getCombinedPool() {
-            return [...PLAYER_POOL, ...(state.customPlayers || [])];
-        }
-
-        function updatePoolCount() {
-            const pool = document.getElementById("pool-select")?.value || "all";
-            const combined = getCombinedPool();
-            const filtered = pool === "all" ? combined : combined.filter(p => p.pool === pool);
-            const badge = document.getElementById("lobby-pool-badge");
-            if (badge) badge.textContent = `Seçili Havuz: ${filtered.length} / ${combined.length} Oyuncu`;
-            return filtered.length ? filtered : combined;
+        function isChatAllowedForPeer(peerId, msg) {
+            if (!msg || !msg.text) return false;
+            const key = String(peerId || "local");
+            const now = Date.now();
+            const entry = state.peerChatLimits[key] || { lastAt: 0, count: 0, windowStart: now };
+            if (now - entry.windowStart > 10000) {
+                entry.windowStart = now;
+                entry.count = 0;
+            }
+            if (now - entry.lastAt < 400 || entry.count >= 12) return false;
+            entry.lastAt = now;
+            entry.count += 1;
+            state.peerChatLimits[key] = entry;
+            return true;
         }
 
-        async function fetchAllNbaPlayers() {
-            const badge = document.getElementById("lobby-pool-badge");
-            if (badge) badge.textContent = "NBA havuzu yükleniyor...";
-            try {
-                const [playersRes, teamsRes] = await Promise.all([
-                    fetch("https://raw.githubusercontent.com/bttmly/nba/master/data/players.json"),
-                    fetch("https://raw.githubusercontent.com/bttmly/nba/master/data/teams.json")
-                ]);
-                if (!playersRes.ok) throw new Error("HTTP " + playersRes.status);
-                const data = await playersRes.json();
-                const teamsMap = {};
-                if (teamsRes.ok) {
-                    const teams = await teamsRes.json();
-                    if (Array.isArray(teams)) {
-                        teams.forEach(t => { if (t && t.teamId) teamsMap[t.teamId] = t.teamName || t.simpleName || "NBA"; });
-                    }
-                }
-                if (!Array.isArray(data) || !data.length) return;
-
-                const existingIds = new Set(PLAYER_POOL.map(p => Number(p.nbaId)).filter(Boolean));
-                const existingNames = new Set(PLAYER_POOL.map(p => p.name.toLowerCase()));
-                const positions = ["PG", "SG", "SF", "PF", "C"];
-                const extra = [];
-
-                data.forEach((raw, idx) => {
-                    const name = `${raw.firstName || ""} ${raw.lastName || ""}`.trim();
-                    const nbaId = Number(raw.playerId) || null;
-                    if (!name) return;
-                    if ((nbaId && existingIds.has(nbaId)) || existingNames.has(name.toLowerCase())) return;
-                    const mappedPos = KNOWN_POSITIONS[name.toLowerCase()];
-                    extra.push({
-                        id: "nba-auto-" + (nbaId || idx),
-                        nbaId,
-                        name,
-                        pos: mappedPos || positions[idx % positions.length],
-                        era: "NBA",
-                        team: teamsMap[raw.teamId] || "NBA Free Agent",
-                        num: (idx * 7) % 99,
-                        ovr: 74 + (idx % 16),
-                        color: "#334155",
-                        pool: "modern"
-                    });
-                });
-
-                state.customPlayers = extra;
-                updatePoolCount();
-                showToast(`${PLAYER_POOL.length + extra.length} NBA oyuncusu ve gerçek takımları yüklendi!`);
-            } catch (err) {
-                updatePoolCount();
-                console.warn("Otomatik NBA havuzu yüklenemedi, gömülü 40 oyuncu aktif.", err);
+        function toggleChatMinimize() {
+            state.chatMinimized = !state.chatMinimized;
+            const body = document.getElementById("chat-body");
+            const widget = document.getElementById("chat-widget");
+            if (body) body.classList.toggle("hidden", state.chatMinimized);
+            if (widget) {
+                widget.classList.toggle("h-[500px]", !state.chatMinimized);
+                widget.classList.toggle("h-auto", state.chatMinimized);
             }
         }
+        window.toggleChatMinimize = toggleChatMinimize;
 
-        function showToast(msg) {
+        function updateChatLimitUI() {
+            const input = document.getElementById("chat-input");
+            const counter = document.getElementById("chat-char-count");
+            if (counter) counter.textContent = `${(input?.value || "").length} / 160`;
+        }
+        window.updateChatLimitUI = updateChatLimitUI;
+
+        function renderChatMessages() {
+            const box = document.getElementById("chat-messages");
+            if (!box) return;
+            box.innerHTML = state.chat.map(m => `
+                <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800/90">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 mb-0.5">
+                        <span class="font-bold text-amber-300">${m.icon || "🏀"} ${m.sender}</span>
+                        <span>${m.time || ""}</span>
+                    </div>
+                    <div class="text-slate-200 break-words">${m.text}</div>
+                </div>
+            `).join("");
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendChatMessage(event) {
+            if (event) event.preventDefault();
+            const input = document.getElementById("chat-input");
+            const clean = sanitizeChatPayload({
+                id: "msg-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+                sender: getDisplayName(),
+                icon: state.myIcon,
+                text: input?.value || ""
+            });
+            if (!clean) return;
+            state.chat.push(clean);
+            if (input) input.value = "";
+            updateChatLimitUI();
+            renderChatMessages();
+            broadcast({ type: "chat", msg: clean });
+        }
+        window.sendChatMessage = sendChatMessage;
+
+        let toastTimer = null;
+        function showToast(message) {
             const box = document.getElementById("toast-box");
             if (!box) return;
-            box.textContent = msg;
+            box.textContent = String(message || "");
             box.classList.remove("hidden");
-            clearTimeout(window.__toastTimer);
-            window.__toastTimer = setTimeout(() => box.classList.add("hidden"), 2500);
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add("hidden"), 2600);
         }
+        window.showToast = showToast;
 
         function switchTab(tabName) {
-            document.querySelectorAll(".tab-section").forEach(el => el.classList.add("hidden"));
-            document.getElementById("tab-" + tabName)?.classList.remove("hidden");
+            document.querySelectorAll(".tab-section").forEach(sec => {
+                sec.classList.toggle("hidden", sec.id !== `tab-${tabName}`);
+            });
             document.querySelectorAll(".nav-btn").forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
@@ -898,670 +889,686 @@
         }
         window.switchTab = switchTab;
 
-        function setTactic(t) {
-            state.tactic = t;
-            document.querySelectorAll(".tactic-btn").forEach(btn => {
-                const active = btn.dataset.tactic === t;
-                btn.classList.toggle("border-amber-400", active);
-                btn.classList.toggle("border-slate-800", !active);
-                const title = btn.querySelector(".tactic-title");
-                if (title) {
-                    title.classList.toggle("text-amber-400", active);
-                    title.classList.toggle("text-white", !active);
-                }
-            });
-            showToast("Taktik güncellendi!");
-        }
-        window.setTactic = setTactic;
-
         function renderIconPicker() {
-            const wrap = document.getElementById("icon-picker");
-            if (!wrap) return;
-            wrap.innerHTML = ICONS.map(ic => `
-                <button type="button" onclick="selectIcon('${ic}')" class="w-8 h-8 rounded-lg text-sm flex items-center justify-center border ${state.myIcon === ic ? "bg-amber-400/20 border-amber-400" : "bg-slate-950 border-slate-800"}">${ic}</button>
-            `).join("");
+            const picker = document.getElementById("icon-picker");
+            if (!picker) return;
+            picker.innerHTML = ICONS.map(icon => {
+                const active = icon === state.myIcon;
+                return `<button type="button" onclick="selectIcon('${icon}')" class="w-9 h-9 rounded-xl border text-base flex items-center justify-center transition-all ${active ? "bg-amber-400/20 border-amber-400 scale-105" : "bg-slate-950 border-slate-800 hover:border-slate-600"}">${icon}</button>`;
+            }).join("");
         }
 
-        function selectIcon(ic) {
-            state.myIcon = ic;
+        function selectIcon(icon) {
+            state.myIcon = ICONS.includes(icon) ? icon : "🏀";
             renderIconPicker();
             syncMyProfile();
         }
         window.selectIcon = selectIcon;
 
         function syncMyProfile() {
-            const input = document.getElementById("my-name-input");
-            const cleaned = sanitizeNickname(input ? input.value : "");
-            if (input && input.value !== cleaned) input.value = cleaned;
-            state.myName = cleaned;
             ensureStateReady();
+            const input = document.getElementById("my-name-input");
+            if (input) state.myName = sanitizeNickname(input.value);
             const me = state.managers.find(m => m.id === state.myId);
-            if (me) { me.name = getDisplayName(); me.icon = state.myIcon; }
-            renderRoomPlayers();
-            if (state.roomCode) {
-                broadcast({ type: "profile_sync", id: state.myId, name: getDisplayName(), icon: state.myIcon });
+            if (me) {
+                me.name = getDisplayName();
+                me.icon = state.myIcon;
             }
+            renderRoomPlayers();
+            renderProfilePage();
         }
         window.syncMyProfile = syncMyProfile;
 
-        function broadcast(payload) {
-            if (!state.serverRunning && !state.roomCode) return;
-            if (state.isHost) {
-                state.connections.forEach(c => { if (c && c.open) { try { c.send(payload); } catch (e) {} } });
-            } else if (state.hostConn && state.hostConn.open) {
-                try { state.hostConn.send(payload); } catch (e) {}
+        function getCombinedPool() {
+            ensureStateReady();
+            const filter = document.getElementById("pool-select")?.value || state.poolFilter || "all";
+            state.poolFilter = filter;
+            const merged = [...PLAYER_POOL, ...state.customPlayers];
+            if (filter === "all") return merged;
+            return merged.filter(p => p.pool === filter);
+        }
+
+        function updatePoolCount() {
+            const pool = getCombinedPool();
+            const total = PLAYER_POOL.length + state.customPlayers.length;
+            const badge = document.getElementById("lobby-pool-badge");
+            if (badge) badge.textContent = `Havuzda ${pool.length} / ${total} Oyuncu`;
+        }
+
+        function selectModeCard(mode) {
+            const select = document.getElementById("mode-select");
+            if (select) select.value = mode;
+            state.mode = mode;
+            document.querySelectorAll(".mode-card").forEach(card => {
+                const active = card.dataset.mode === mode;
+                card.className = active
+                    ? "mode-card p-3 rounded-xl bg-slate-950 border border-amber-400 text-left transition-all"
+                    : "mode-card p-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-600 text-left transition-all";
+                const title = card.querySelector("div.text-xs");
+                if (title) title.className = active ? "text-xs font-black text-amber-400 mt-1" : "text-xs font-black text-white mt-1";
+            });
+            changeGameMode();
+        }
+        window.selectModeCard = selectModeCard;
+
+        function changeGameMode() {
+            const select = document.getElementById("mode-select");
+            if (select) state.mode = select.value;
+            const btn = document.getElementById("start-main-btn");
+            if (!btn) return;
+            const labels = {
+                "1v1": "1v1 Müzayedeyi Başlat",
+                "4p_ai": "4 Kişilik AI Başlat",
+                "draft_2026": "NBA 2026 3D Draft'ı Başlat",
+                "blitz": "Hızlı Blitz Başlat"
+            };
+            btn.textContent = labels[state.mode] || "Başlat";
+        }
+        window.changeGameMode = changeGameMode;
+
+        function changeBackgroundTheme() {
+            const select = document.getElementById("bg-select");
+            const theme = select ? select.value : state.bgTheme;
+            state.bgTheme = theme;
+            const panel = document.getElementById("custom-bg-panel");
+            if (panel) panel.classList.toggle("hidden", theme !== "custom_bg");
+
+            const layer = document.getElementById("motion-bg-layer");
+            if (!layer) return;
+            if (theme === "custom_bg" && state.customBgUrl) {
+                layer.style.backgroundImage = `url("${state.customBgUrl}")`;
+                layer.classList.toggle("bg-animated", !!state.customBgAnim);
+            } else {
+                layer.style.backgroundImage = BG_THEMES[theme] || BG_THEMES.court_1;
+                layer.classList.remove("bg-animated");
             }
+        }
+        window.changeBackgroundTheme = changeBackgroundTheme;
+
+        function applyCustomBgUrl() {
+            const input = document.getElementById("custom-bg-url");
+            const url = (input?.value || "").trim();
+            if (!url) return showToast("Lütfen geçerli bir görsel veya GIF linki gir.");
+            state.customBgUrl = url;
+            changeBackgroundTheme();
+            showToast("Özel arka plan uygulandı.");
+        }
+        window.applyCustomBgUrl = applyCustomBgUrl;
+
+        function applyCustomBgFile(event) {
+            const file = event?.target?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.customBgUrl = String(reader.result || "");
+                changeBackgroundTheme();
+                showToast("Dosya arka plan olarak ayarlandı.");
+            };
+            reader.readAsDataURL(file);
+        }
+        window.applyCustomBgFile = applyCustomBgFile;
+
+        function toggleCustomBgAnim() {
+            const chk = document.getElementById("custom-bg-anim");
+            state.customBgAnim = !!chk?.checked;
+            changeBackgroundTheme();
+        }
+        window.toggleCustomBgAnim = toggleCustomBgAnim;
+
+        function toggleSound() {
+            state.soundEnabled = !state.soundEnabled;
+            const btn = document.getElementById("sound-toggle-btn");
+            if (btn) btn.textContent = state.soundEnabled ? "🔊" : "🔇";
+            showToast(state.soundEnabled ? "Ses efektleri açık." : "Ses efektleri kapalı.");
+        }
+        window.toggleSound = toggleSound;
+
+        function playDraftChime() {
+            if (!state.soundEnabled) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = "triangle";
+                osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(783.99, ctx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.23);
+            } catch (err) {}
+        }
+
+        function showDraftBanner(manager, player, paid, pickNo) {
+            const banner = document.getElementById("draft-banner");
+            if (!banner || !player) return;
+            const pickEl = document.getElementById("draft-banner-pick");
+            const teamEl = document.getElementById("draft-banner-team");
+            const imgEl = document.getElementById("draft-banner-img");
+            const nameEl = document.getElementById("draft-banner-name");
+            const posEl = document.getElementById("draft-banner-pos");
+            const ovrEl = document.getElementById("draft-banner-ovr");
+            const paidEl = document.getElementById("draft-banner-paid");
+            if (pickEl) pickEl.textContent = `WITH THE #${pickNo || 1} PICK`;
+            if (teamEl) teamEl.textContent = `${manager?.name || "Koç"} selects...`;
+            if (imgEl) {
+                imgEl.dataset.fallbackApplied = "";
+                imgEl.dataset.playerName = player.name;
+                imgEl.src = getPlayerPhotoUrl(player);
+            }
+            if (nameEl) nameEl.textContent = player.name;
+            if (posEl) posEl.textContent = player.pos || "NBA";
+            if (ovrEl) ovrEl.textContent = `OVR ${player.ovr || 85}`;
+            if (paidEl) paidEl.textContent = paid ? `$${paid}M` : "DRAFT";
+            banner.classList.remove("hidden");
+        }
+
+        function closeDraftBanner() {
+            const banner = document.getElementById("draft-banner");
+            if (banner) banner.classList.add("hidden");
+        }
+        window.closeDraftBanner = closeDraftBanner;
+
+        function setTactic(tacticKey) {
+            state.tactic = tacticKey;
+            document.querySelectorAll(".tactic-btn").forEach(btn => {
+                const active = btn.dataset.tactic === tacticKey;
+                btn.className = active
+                    ? "tactic-btn p-4 rounded-xl bg-slate-950 border border-amber-400 text-left transition-colors"
+                    : "tactic-btn p-4 rounded-xl bg-slate-950 border border-slate-800 text-left transition-colors";
+                const title = btn.querySelector(".tactic-title");
+                if (title) title.className = active ? "tactic-title font-black text-sm text-amber-400" : "tactic-title font-black text-sm text-white";
+            });
+            showToast("Taktik güncellendi.");
+        }
+        window.setTactic = setTactic;
+
+        function broadcast(payload) {
+            if (!Array.isArray(state.connections)) return;
+            state.connections.forEach(conn => {
+                if (conn && conn.open) {
+                    try { conn.send(payload); } catch (err) {}
+                }
+            });
         }
 
         function updateServerButtonUI() {
             const btn = document.getElementById("server-toggle-btn");
             const badge = document.getElementById("room-status-badge");
-            if (!btn || !badge) return;
-            if (state.serverRunning) {
-                btn.textContent = "Server Stop";
-                btn.className = "px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-extrabold text-xs";
-                badge.textContent = state.isHost ? "Server Aktif (Kurucu)" : "Bağlı";
-                badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
-            } else {
-                btn.textContent = "Server Start";
-                btn.className = "px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs";
-                badge.textContent = "Server Kapalı";
-                badge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300";
+            const chatStatus = document.getElementById("chat-status");
+            if (btn) btn.textContent = state.serverRunning ? "Server Stop" : "Server Start";
+            if (badge) {
+                badge.textContent = state.serverRunning ? "Server Aktif" : "Server Kapalı";
+                badge.className = state.serverRunning
+                    ? "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300"
+                    : "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300";
+            }
+            if (chatStatus) {
+                chatStatus.textContent = state.roomCode ? `Oda: ${state.roomCode}` : "Yerel";
             }
         }
 
-        function toggleServer() { state.serverRunning ? stopServer() : createRoom(); }
+        function initPeer(customId, onReady) {
+            if (!window.Peer) return showToast("PeerJS yüklenemedi.");
+            if (state.peer) {
+                try { state.peer.destroy(); } catch (err) {}
+            }
+            const peer = customId ? new Peer(customId) : new Peer();
+            state.peer = peer;
+            peer.on("open", id => {
+                state.serverRunning = true;
+                updateServerButtonUI();
+                if (typeof onReady === "function") onReady(id);
+            });
+            peer.on("connection", conn => {
+                state.connections.push(conn);
+                conn.on("data", data => {
+                    if (data && data.type === "chat") {
+                        const clean = sanitizeChatPayload(data.msg);
+                        if (clean && isChatAllowedForPeer(conn.peer, clean) && !state.chat.some(m => m.id === clean.id)) {
+                            state.chat.push(clean);
+                            renderChatMessages();
+                            if (state.isHost) broadcast({ type: "chat", msg: clean });
+                        }
+                    }
+                });
+            });
+            peer.on("error", () => showToast("Bağlantı hatası oluştu."));
+        }
+
+        function toggleServer() {
+            if (state.serverRunning) return stopServer();
+            initPeer(null, () => showToast("Server başlatıldı."));
+        }
         window.toggleServer = toggleServer;
 
         function stopServer() {
-            if (state.isHost) broadcast({ type: "room_closed" });
-            cleanupRoom(state.isHost ? "Server durduruldu ve oda kapatıldı." : "Server bağlantısı kapatıldı.");
+            state.serverRunning = false;
+            state.isHost = false;
+            state.roomCode = "";
+            if (state.peer) {
+                try { state.peer.destroy(); } catch (err) {}
+                state.peer = null;
+            }
+            state.connections = [];
+            const box = document.getElementById("room-code-box");
+            if (box) box.classList.add("hidden");
+            updateServerButtonUI();
+            showToast("Server durduruldu.");
         }
         window.stopServer = stopServer;
 
         function createRoom() {
-            if (state.roomCode && state.peer && !state.peer.destroyed) {
-                copyRoomCode();
-                return showToast("Odan zaten açık! Kod panoya kopyalandı.");
-            }
             const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-            const peer = new Peer("hoopbid-" + code);
-            state.peer = peer;
-            state.isHost = true;
-            state.serverRunning = true;
-            state.roomCode = code;
-            updateServerButtonUI();
-
-            peer.on("open", id => {
-                state.myId = id;
-                const budget = Number(document.getElementById("budget-input")?.value) || 180;
-                state.managers = [{ id, name: getDisplayName(), icon: state.myIcon, budget, roster: [], wins: 0, losses: 0, isAI: false }];
-                document.getElementById("room-code-box").classList.remove("hidden");
-                document.getElementById("room-code-text").textContent = code;
-                document.getElementById("chat-status").textContent = "Online";
+            initPeer("NBA26-" + code, () => {
+                state.roomCode = code;
+                state.isHost = true;
+                const box = document.getElementById("room-code-box");
+                const txt = document.getElementById("room-code-text");
+                if (box) box.classList.remove("hidden");
+                if (txt) txt.textContent = code;
                 updateServerButtonUI();
-                renderRoomPlayers();
-                showToast("Server başlatıldı • Oda: " + code);
-            });
-
-            peer.on("connection", conn => {
-                state.connections.push(conn);
-                conn.on("data", data => handleRoomData(data, conn));
-                conn.on("close", () => {
-                    state.connections = state.connections.filter(c => c !== conn);
-                    state.managers = state.managers.filter(m => m.id !== conn.peer);
-                    renderRoomPlayers();
-                    broadcast({ type: "managers_sync", managers: state.managers });
-                });
+                showToast(`Oda kuruldu: ${code}`);
             });
         }
         window.createRoom = createRoom;
 
         function joinRoom() {
-            const raw = (document.getElementById("join-code-input")?.value || "").trim().toUpperCase();
-            if (!raw) return showToast("Bir oda kodu gir.");
-            cleanupRoom();
-            const peer = new Peer();
-            state.peer = peer;
-            state.isHost = false;
-            state.serverRunning = true;
-            state.roomCode = raw;
-            updateServerButtonUI();
-
-            peer.on("open", id => {
-                state.myId = id;
-                const conn = peer.connect("hoopbid-" + raw);
-                state.hostConn = conn;
+            const input = document.getElementById("join-code-input");
+            const code = (input?.value || "").trim().toUpperCase();
+            if (!code) return showToast("Lütfen oda kodunu gir.");
+            initPeer(null, () => {
+                const conn = state.peer.connect("NBA26-" + code);
+                state.connections.push(conn);
+                state.roomCode = code;
+                state.isHost = false;
                 conn.on("open", () => {
-                    document.getElementById("room-code-box").classList.remove("hidden");
-                    document.getElementById("room-code-text").textContent = raw;
-                    document.getElementById("chat-status").textContent = "Online";
-                    conn.send({ type: "join_request", id, name: getDisplayName(), icon: state.myIcon });
-                    showToast("Odaya bağlandın!");
+                    updateServerButtonUI();
+                    showToast(`${code} odasına bağlanıldı.`);
                 });
-                conn.on("data", data => handleRoomData(data, conn));
-                conn.on("close", () => cleanupRoom("Kurucu ile bağlantı koptu."));
             });
         }
         window.joinRoom = joinRoom;
 
-        function handleRoomData(data, conn) {
-            if (!data || !data.type) return;
-            if (data.type === "join_request" && state.isHost) {
-                const budget = Number(document.getElementById("budget-input")?.value) || 180;
-                if (!state.managers.some(m => m.id === data.id)) {
-                    state.managers.push({ id: data.id, name: data.name || "Rakip Koç", icon: data.icon || "🏀", budget, roster: [], wins: 0, losses: 0, isAI: false });
-                }
-                renderRoomPlayers();
-                broadcast({ type: "managers_sync", managers: state.managers });
-            } else if (data.type === "profile_sync") {
-                const target = state.managers.find(m => m.id === data.id);
-                if (target) { target.name = data.name; target.icon = data.icon; }
-                renderRoomPlayers();
-                renderAuctionUI();
-                if (state.isHost) broadcast(data);
-            } else if (data.type === "managers_sync") {
-                state.managers = data.managers || state.managers;
-                renderRoomPlayers();
-                renderAuctionUI();
-            } else if (data.type === "chat") {
-                if (state.isHost) {
-                    const senderKey = (conn && conn.peer) || (data.msg && data.msg.sender) || "unknown";
-                    if (!isChatAllowedForPeer(senderKey, data.msg)) return;
-                }
-                const cleanMsg = sanitizeChatPayload(data.msg);
-                if (!cleanMsg) return;
-                if (cleanMsg.id && state.chat.some(m => m.id === cleanMsg.id)) return;
-                state.chat.push(cleanMsg);
-                if (state.chat.length > 150) state.chat.shift();
-                renderChatMessages();
-                if (state.isHost) {
-                    state.connections.forEach(c => {
-                        if (c && c.open && c !== conn) {
-                            try { c.send({ type: "chat", msg: cleanMsg }); } catch (e) {}
-                        }
-                    });
-                }
-            } else if (data.type === "room_closed") {
-                cleanupRoom("Server kapatıldı / Oda sonlandırıldı.");
-            }
-        }
-
         function copyRoomCode() {
             if (!state.roomCode) return;
-            const ta = document.createElement("textarea");
-            ta.value = state.roomCode;
-            document.body.appendChild(ta);
-            ta.select();
-            document.execCommand("copy");
-            document.body.removeChild(ta);
-            showToast("Kod kopyalandı: " + state.roomCode);
+            const temp = document.createElement("textarea");
+            temp.value = state.roomCode;
+            document.body.appendChild(temp);
+            temp.select();
+            try { document.execCommand("copy"); } catch (err) {}
+            document.body.removeChild(temp);
+            showToast("Oda kodu kopyalandı.");
         }
         window.copyRoomCode = copyRoomCode;
 
-        function cleanupRoom(reason) {
-            clearInterval(state.timerHandle);
-            clearInterval(state.aiHandle);
-            if (state.hostConn) { try { state.hostConn.close(); } catch (e) {} }
-            state.connections.forEach(c => { try { c.close(); } catch (e) {} });
-            state.connections = [];
-            state.hostConn = null;
-            if (state.peer && !state.peer.destroyed) { try { state.peer.destroy(); } catch (e) {} }
-            state.peer = null;
-            state.roomCode = null;
-            state.isHost = false;
-            state.serverRunning = false;
-            state.phase = "lobby";
-            document.getElementById("room-code-box").classList.add("hidden");
-            document.getElementById("chat-status").textContent = "Yerel";
-            updateServerButtonUI();
-            state.managers = buildManagersList();
-            renderRoomPlayers();
-            if (reason) showToast(reason);
-        }
-
         function renderRoomPlayers() {
             ensureStateReady();
-            const wrap = document.getElementById("room-players-list");
+            const list = document.getElementById("room-players-list");
             const count = document.getElementById("room-player-count");
-            if (count) count.textContent = state.managers.length + " KİŞİ";
-            if (!wrap) return;
-            wrap.innerHTML = state.managers.map((m, i) => `
-                <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-slate-200">
+            if (count) count.textContent = `${state.managers.length} KİŞİ`;
+            if (!list) return;
+            list.innerHTML = state.managers.map((m, idx) => `
+                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5">
                     <span>${m.icon || "🏀"}</span>
                     <span>${m.name}</span>
-                    ${i === 0 ? '<span class="text-[10px] text-amber-400">(Kurucu)</span>' : (m.isAI ? '<span class="text-[10px] text-sky-400">(AI)</span>' : "")}
-                </div>
+                    ${idx === 0 ? '<span class="text-[10px] text-amber-400">(Kurucu)</span>' : ""}
+                </span>
             `).join("");
         }
 
         function startAuction() {
-            if (state.roomCode && !state.isHost) return showToast("Oyunu sadece kurucu başlatabilir.");
-            const budget = Number(document.getElementById("budget-input")?.value) || 180;
-            if (state.roomCode && state.isHost) {
-                state.managers = state.managers.map(m => ({ ...m, budget, roster: [], wins: 0, losses: 0 }));
-            } else {
-                state.managers = buildManagersList();
-            }
-
+            ensureStateReady();
+            const budgetVal = Number(document.getElementById("budget-input")?.value || 180);
+            state.managers.forEach(m => { m.budget = budgetVal; });
             if (state.mode === "draft_2026") {
-                clearInterval(state.timerHandle);
-                clearInterval(state.aiHandle);
-                state.fcDraftStep = 0;
-                state.draftPickNo = 0;
-                state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null };
-                state.fcActiveSlotKey = "PG";
-                state.phase = "draft_fc";
-                switchTab("auction");
-                renderFcDraftCourt();
-                dealFcDraftChoices("PG");
-                renderAuctionUI();
-                showToast("3D NBA 2026 Draft başladı! İlk 5 + 7 yedek kadronu kur.");
+                startFcDraftDirect();
                 return;
             }
-
-            // Diğer modlarda da hızlıca 3D draft veya arena açılır
-            state.phase = "draft_fc";
+            if (state.mode === "4p_ai" && state.managers.length < 4) {
+                const bots = [
+                    { id: "ai-1", name: "Coach Phil", icon: "👑", budget: budgetVal, roster: [], wins: 0, losses: 0 },
+                    { id: "ai-2", name: "Coach Pat", icon: "🔥", budget: budgetVal, roster: [], wins: 0, losses: 0 },
+                    { id: "ai-3", name: "Coach Pop", icon: "🎯", budget: budgetVal, roster: [], wins: 0, losses: 0 }
+                ];
+                while (state.managers.length < 4) {
+                    state.managers.push(bots[state.managers.length - 1]);
+                }
+            }
+            state.phase = "auction";
             switchTab("auction");
-            renderFcDraftCourt();
-            dealFcDraftChoices("PG");
             renderAuctionUI();
-            showToast("Arena açıldı!");
+            showToast("Müzayede ekranı açıldı.");
         }
         window.startAuction = startAuction;
 
-        const FC_SLOT_META = {
-            PG: { pos: "PG", label: "PG • Oyun Kurucu" },
-            SG: { pos: "SG", label: "SG • Şutör Guard" },
-            SF: { pos: "SF", label: "SF • Kısa Forvet" },
-            PF: { pos: "PF", label: "PF • Uzun Forvet" },
-            C:  { pos: "C",  label: "C • Pivot" },
-            B1: { pos: "ALL", label: "6. Adam (Yedek 1)" },
-            B2: { pos: "ALL", label: "Rotasyon (Yedek 2)" },
-            B3: { pos: "ALL", label: "Rotasyon (Yedek 3)" },
-            B4: { pos: "ALL", label: "Rotasyon (Yedek 4)" },
-            B5: { pos: "ALL", label: "Rotasyon (Yedek 5)" },
-            B6: { pos: "ALL", label: "Rotasyon (Yedek 6)" },
-            B7: { pos: "ALL", label: "Rotasyon (Yedek 7)" }
-        };
-
-        function renderFcDraftCourt() {
-            const courtEl = document.getElementById("fc-draft-court");
-            const benchEl = document.getElementById("fc-draft-bench");
-            if (!courtEl || !benchEl) return;
-
-            const makeSlotBtn = (key, shortLabel, compact = false) => {
-                const p = state.fcDraftSlots[key];
-                const isActive = state.fcActiveSlotKey === key;
-                const border = isActive
-                    ? "border-amber-400 ring-2 ring-amber-400/60 bg-amber-400/15"
-                    : (p ? "border-emerald-400/70 bg-slate-900/95" : "border-slate-500/70 border-dashed bg-slate-950/65 hover:border-amber-400/80");
-                const sizeClass = compact ? "w-full p-1.5" : "w-28 sm:w-32 p-2";
-                const imgClass = compact ? "w-10 h-10" : "w-12 h-12";
-                if (p) {
-                    return `
-                    <button type="button" onclick="selectFcSlot('${key}')" class="court-slot ${sizeClass} rounded-xl border-2 ${border} text-center">
-                        <div class="flex items-center justify-between text-[9px] font-black mb-1">
-                            <span class="px-1 py-0.5 rounded bg-amber-400 text-slate-950">${shortLabel}</span>
-                            <span class="text-emerald-300">${compact ? p.ovr || 85 : "OVR " + (p.ovr || 85)}</span>
-                        </div>
-                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="${imgClass} mx-auto rounded-lg object-cover bg-slate-950">
-                        <div class="text-[10px] font-black text-white truncate mt-1">${p.name}</div>
-                        <div class="text-[9px] text-amber-300/90 truncate">${p.team || "NBA"}</div>
-                    </button>`;
-                }
-                return `
-                <button type="button" onclick="selectFcSlot('${key}')" class="court-slot ${compact ? "w-full h-24 p-1.5" : "w-28 sm:w-32 h-24 p-2"} rounded-xl border-2 ${border} flex flex-col items-center justify-center gap-1">
-                    <span class="text-lg text-amber-400">+</span>
-                    <span class="text-[10px] font-black text-white">${shortLabel}</span>
-                    <span class="text-[9px] text-slate-400">Seçmek için bas</span>
-                </button>`;
-            };
-
-            courtEl.innerHTML = `
-                <div class="flex items-center justify-center gap-5 sm:gap-12">${makeSlotBtn("SF", "SF")}${makeSlotBtn("C", "C")}${makeSlotBtn("PF", "PF")}</div>
-                <div class="flex items-center justify-center gap-8 sm:gap-16">${makeSlotBtn("PG", "PG")}${makeSlotBtn("SG", "SG")}</div>
-            `;
-            benchEl.innerHTML = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"]
-                .map((k, i) => makeSlotBtn(k, `Y${i + 1}`, true)).join("");
-        }
-
-        function selectFcSlot(key) {
-            state.fcActiveSlotKey = key;
-            renderFcDraftCourt();
-            dealFcDraftChoices(key);
-        }
-        window.selectFcSlot = selectFcSlot;
-
-        function dealFcDraftChoices(slotKey) {
-            const keys = Object.keys(FC_SLOT_META);
-            const filledCount = keys.filter(k => !!state.fcDraftSlots[k]).length;
-            const progEl = document.getElementById("fc-draft-progress");
-            if (progEl) progEl.textContent = `${filledCount} / ${keys.length} Seçildi`;
-
-            if (filledCount >= keys.length) {
-                state.phase = "league";
-                showToast("12 kişilik NBA Draft kadron tamamlandı! Canlı Lige geçiliyor.");
-                switchTab("league");
-                return;
-            }
-
-            const key = slotKey && FC_SLOT_META[slotKey] ? slotKey : (keys.find(k => !state.fcDraftSlots[k]) || "PG");
-            state.fcActiveSlotKey = key;
-            const slot = FC_SLOT_META[key];
-
-            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
-            const pickedIds = new Set((me?.roster || []).map(p => p.id));
-            const all = getCombinedPool().filter(p => !pickedIds.has(p.id));
-            let candidates = slot.pos === "ALL" ? all : all.filter(p => p.pos === slot.pos);
-            if (candidates.length < 5) candidates = all;
-            state.fcDraftChoices = [...candidates].sort(() => Math.random() - 0.5).slice(0, 5);
-
-            const titleEl = document.getElementById("fc-draft-slot-title");
-            if (titleEl) titleEl.textContent = `${slot.label} Seçimi`;
-
-            const wrap = document.getElementById("fc-draft-choices");
-            if (wrap) {
-                wrap.innerHTML = state.fcDraftChoices.map((p, i) => `
-                    <button type="button" onclick="pickFcDraftPlayer(${i})" style="animation-delay:${i * 70}ms" class="draft-card-anim group p-3 rounded-2xl bg-gradient-to-b from-slate-950 to-slate-900 border-2 border-slate-700 hover:border-amber-400 hover:-translate-y-1.5 hover:scale-[1.03] hover:shadow-xl hover:shadow-amber-400/20 transition-all text-center space-y-2 shadow-lg">
-                        <div class="flex items-center justify-between text-[10px] font-black">
-                            <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">${p.pos}</span>
-                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OVR ${p.ovr || 85}</span>
-                        </div>
-                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-20 h-20 mx-auto rounded-xl object-cover bg-slate-950 border border-slate-800 group-hover:border-amber-400/50">
-                        <div class="text-xs font-black text-white truncate">${p.name}</div>
-                        <div class="text-[10px] font-bold text-amber-300/90 truncate">${p.team || "NBA"}</div>
-                    </button>
-                `).join("");
-            }
-            renderFcDraftCourt();
-        }
-
-        function pickFcDraftPlayer(choiceIdx) {
-            const p = state.fcDraftChoices[choiceIdx];
-            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
-            if (!p || !me) return;
-            const slotKey = state.fcActiveSlotKey || "PG";
-            const prev = state.fcDraftSlots[slotKey];
-            if (prev) me.roster = me.roster.filter(x => x.id !== prev.id);
-            state.fcDraftSlots[slotKey] = { ...p, paid: 0 };
-            me.roster.push({ ...p, paid: 0 });
-            state.draftPickNo += 1;
-            state.fcDraftStep += 1;
-            playDraftChime();
-            showDraftBanner(me, p, 0, state.draftPickNo);
-            const nextEmpty = Object.keys(FC_SLOT_META).find(k => !state.fcDraftSlots[k]);
-            if (!nextEmpty) state.totalDraftsCount = (state.totalDraftsCount || 0) + 1;
-            dealFcDraftChoices(nextEmpty);
-            renderAuctionUI();
-        }
-        window.pickFcDraftPlayer = pickFcDraftPlayer;
-
         function closeAuctionAndReturn() {
-            clearInterval(state.timerHandle);
-            clearInterval(state.aiHandle);
             state.phase = "lobby";
+            const panel = document.getElementById("fc-draft-panel");
+            if (panel) panel.classList.add("hidden");
             switchTab("lobby");
-            showToast("Draft kapatıldı, lobiye dönüldü.");
+            showToast("Lobiye dönüldü.");
         }
         window.closeAuctionAndReturn = closeAuctionAndReturn;
 
+        const FC_SLOT_META = {
+            PG: { label: "PG", full: "Oyun Kurucu", pos: "PG" },
+            SG: { label: "SG", full: "Şutör Gard", pos: "SG" },
+            SF: { label: "SF", full: "Kısa Forvet", pos: "SF" },
+            PF: { label: "PF", full: "Uzun Forvet", pos: "PF" },
+            C: { label: "C", full: "Pivot", pos: "C" },
+            B1: { label: "Y1", full: "Yedek 1", pos: "BENCH" },
+            B2: { label: "Y2", full: "Yedek 2", pos: "BENCH" },
+            B3: { label: "Y3", full: "Yedek 3", pos: "BENCH" },
+            B4: { label: "Y4", full: "Yedek 4", pos: "BENCH" },
+            B5: { label: "Y5", full: "Yedek 5", pos: "BENCH" },
+            B6: { label: "Y6", full: "Yedek 6", pos: "BENCH" },
+            B7: { label: "Y7", full: "Yedek 7", pos: "BENCH" }
+        };
+
+        function buildSlotChoices(slotKey) {
+            const meta = FC_SLOT_META[slotKey] || { pos: "BENCH" };
+            const pool = getCombinedPool();
+            const pickedIds = new Set(Object.values(state.fcDraftSlots).filter(Boolean).map(p => p.id));
+            let candidates = meta.pos === "BENCH"
+                ? pool.filter(p => !pickedIds.has(p.id))
+                : pool.filter(p => p.pos === meta.pos && !pickedIds.has(p.id));
+            if (candidates.length < 5) {
+                const extra = pool.filter(p => !candidates.some(c => c.id === p.id));
+                candidates = [...candidates, ...extra];
+            }
+            const shuffled = [...candidates].sort(() => Math.random() - 0.5);
+            return shuffled.slice(0, 5);
+        }
+
+        function startFcDraftDirect() {
+            ensureStateReady();
+            state.phase = "draft_fc";
+            state.draftPickNo = 0;
+            state.totalDraftsCount += 1;
+            state.fcDraftSlots = { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null };
+            state.fcDraftChoicesBySlot = {};
+            state.fcActiveSlotKey = "PG";
+            state.fcDraftChoicesBySlot.PG = buildSlotChoices("PG");
+            state.fcDraftChoices = state.fcDraftChoicesBySlot.PG;
+            switchTab("auction");
+            renderAuctionUI();
+            renderProfilePage();
+            showToast("NBA 2026 3D Draft başladı!");
+        }
+        window.startFcDraftDirect = startFcDraftDirect;
+
+        function selectFcSlot(slotKey) {
+            if (!FC_SLOT_META[slotKey]) return;
+            state.fcActiveSlotKey = slotKey;
+            if (!Array.isArray(state.fcDraftChoicesBySlot[slotKey]) || !state.fcDraftChoicesBySlot[slotKey].length) {
+                state.fcDraftChoicesBySlot[slotKey] = buildSlotChoices(slotKey);
+            }
+            state.fcDraftChoices = state.fcDraftChoicesBySlot[slotKey];
+            renderFcDraftPanel();
+        }
+        window.selectFcSlot = selectFcSlot;
+
+        function pickFcDraftPlayer(slotKey, playerId) {
+            const choices = state.fcDraftChoicesBySlot[slotKey] || state.fcDraftChoices || [];
+            const player = choices.find(p => p.id === playerId) || getCombinedPool().find(p => p.id === playerId);
+            if (!player) return;
+
+            state.fcDraftSlots[slotKey] = player;
+            state.draftPickNo += 1;
+
+            const me = state.managers.find(m => m.id === state.myId);
+            if (me) {
+                const pickedList = Object.values(state.fcDraftSlots).filter(Boolean);
+                me.roster = pickedList.map(p => ({ ...p, paid: 0 }));
+            }
+
+            playDraftChime();
+            showDraftBanner(me, player, 0, state.draftPickNo);
+
+            const order = ["PG", "SG", "SF", "PF", "C", "B1", "B2", "B3", "B4", "B5", "B6", "B7"];
+            const nextEmpty = order.find(k => !state.fcDraftSlots[k]);
+            if (nextEmpty) {
+                state.fcActiveSlotKey = nextEmpty;
+                if (!Array.isArray(state.fcDraftChoicesBySlot[nextEmpty]) || !state.fcDraftChoicesBySlot[nextEmpty].length) {
+                    state.fcDraftChoicesBySlot[nextEmpty] = buildSlotChoices(nextEmpty);
+                }
+                state.fcDraftChoices = state.fcDraftChoicesBySlot[nextEmpty];
+            }
+
+            renderFcDraftPanel();
+            renderRosterInspector();
+            renderProfilePage();
+        }
+        window.pickFcDraftPlayer = pickFcDraftPlayer;
+
+        function renderSlotCardHtml(slotKey, compact) {
+            const meta = FC_SLOT_META[slotKey];
+            const player = state.fcDraftSlots[slotKey];
+            const isActive = state.fcActiveSlotKey === slotKey;
+            const ringClass = isActive
+                ? "border-amber-400 ring-2 ring-amber-400/60"
+                : player
+                    ? "border-emerald-400/70"
+                    : "border-dashed border-amber-300/40 hover:border-amber-400";
+
+            if (!player) {
+                return `
+                    <button type="button" onclick="selectFcSlot('${slotKey}')" class="court-slot ${compact ? "p-2.5" : "w-32 sm:w-36 p-3"} rounded-2xl bg-slate-950/85 border-2 ${ringClass} text-center flex flex-col items-center justify-center gap-1">
+                        <span class="text-amber-400 font-black text-base">+</span>
+                        <span class="text-[11px] font-black text-white">${meta.label}</span>
+                        <span class="text-[10px] text-slate-400">Seçmek için bas</span>
+                    </button>
+                `;
+            }
+
+            return `
+                <button type="button" onclick="selectFcSlot('${slotKey}')" class="court-slot ${compact ? "p-2" : "w-32 sm:w-36 p-2.5"} rounded-2xl bg-slate-950/95 border-2 ${ringClass} text-center flex flex-col items-center gap-1">
+                    <div class="w-full flex items-center justify-between text-[9px] font-black">
+                        <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">${meta.label}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OVR ${player.ovr}</span>
+                    </div>
+                    <img src="${getPlayerPhotoUrl(player)}" data-nba-id="${player.nbaId || ""}" data-player-name="${player.name}" onerror="handlePlayerImgError(this)" alt="${player.name}" class="${compact ? "w-11 h-11" : "w-14 h-14"} rounded-xl object-cover bg-slate-900 border border-slate-700">
+                    <div class="text-[11px] font-black text-white truncate w-full">${player.name}</div>
+                    <div class="text-[9px] text-amber-300 truncate w-full">${player.team || "NBA"}</div>
+                </button>
+            `;
+        }
+
+        function renderFcDraftPanel() {
+            const panel = document.getElementById("fc-draft-panel");
+            if (!panel) return;
+            const isDraftMode = state.phase === "draft_fc" || state.mode === "draft_2026";
+            panel.classList.toggle("hidden", !isDraftMode);
+            if (!isDraftMode) return;
+
+            const activeKey = state.fcActiveSlotKey || "PG";
+            const meta = FC_SLOT_META[activeKey] || { label: activeKey, full: activeKey };
+            const titleEl = document.getElementById("fc-draft-slot-title");
+            if (titleEl) titleEl.textContent = `${meta.label} • ${meta.full} Seçimi`;
+
+            const pickedCount = Object.values(state.fcDraftSlots).filter(Boolean).length;
+            const progEl = document.getElementById("fc-draft-progress");
+            if (progEl) progEl.textContent = `${pickedCount} / 12 Seçildi`;
+
+            const choices = state.fcDraftChoicesBySlot[activeKey] || state.fcDraftChoices || [];
+            const choicesEl = document.getElementById("fc-draft-choices");
+            if (choicesEl) {
+                choicesEl.innerHTML = choices.map((p, idx) => `
+                    <button type="button" onclick="pickFcDraftPlayer('${activeKey}', '${p.id}')" style="animation-delay:${idx * 60}ms" class="draft-card-anim rounded-2xl bg-slate-950/95 border-2 ${idx === 0 ? "border-amber-400" : "border-slate-800 hover:border-amber-400"} p-3 text-center flex flex-col items-center gap-1.5 transition-transform hover:scale-105">
+                        <div class="w-full flex items-center justify-between text-[10px] font-black">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">${p.pos}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OVR ${p.ovr}</span>
+                        </div>
+                        <img src="${getPlayerPhotoUrl(p)}" data-nba-id="${p.nbaId || ""}" data-player-name="${p.name}" onerror="handlePlayerImgError(this)" alt="${p.name}" class="w-16 h-16 rounded-xl object-cover bg-slate-900 border border-slate-700">
+                        <div class="text-xs font-black text-white truncate w-full">${p.name}</div>
+                        <div class="text-[10px] text-amber-300 truncate w-full">${p.team || "NBA"}</div>
+                    </button>
+                `).join("");
+            }
+
+            const courtEl = document.getElementById("fc-draft-court");
+            if (courtEl) {
+                courtEl.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-center gap-4">
+                        ${renderSlotCardHtml("SF", false)}
+                        ${renderSlotCardHtml("C", false)}
+                        ${renderSlotCardHtml("PF", false)}
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-6">
+                        ${renderSlotCardHtml("PG", false)}
+                        ${renderSlotCardHtml("SG", false)}
+                    </div>
+                `;
+            }
+
+            const benchEl = document.getElementById("fc-draft-bench");
+            if (benchEl) {
+                benchEl.innerHTML = ["B1", "B2", "B3", "B4", "B5", "B6", "B7"].map(k => renderSlotCardHtml(k, true)).join("");
+            }
+        }
+
+        function renderRosterInspector() {
+            const mgr = state.managers.find(m => m.id === state.inspectedManagerId) || state.managers[0];
+            if (!mgr) return;
+            const titleEl = document.getElementById("inspected-roster-title");
+            const countEl = document.getElementById("my-roster-count");
+            const ovrEl = document.getElementById("inspected-roster-ovr");
+            const slotsEl = document.getElementById("my-roster-slots");
+            const roster = Array.isArray(mgr.roster) ? mgr.roster : [];
+            const avgOvr = roster.length ? Math.round(roster.reduce((acc, p) => acc + (Number(p.ovr) || 80), 0) / roster.length) : 0;
+
+            if (titleEl) titleEl.textContent = `${mgr.icon || "🏀"} ${mgr.name} Kadrosu`;
+            if (countEl) countEl.textContent = `${roster.length} / 12`;
+            if (ovrEl) ovrEl.textContent = roster.length ? `OVR ${avgOvr}` : "OVR —";
+            if (slotsEl) {
+                slotsEl.innerHTML = roster.length
+                    ? roster.map(p => `<div class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between"><span class="font-bold text-white truncate">${p.pos} • ${p.name}</span><span class="text-emerald-300 font-black ml-2">OVR ${p.ovr}</span></div>`).join("")
+                    : `<div class="col-span-full text-slate-400 py-2">Henüz oyuncu seçilmedi.</div>`;
+            }
+        }
+
         function renderAuctionUI() {
             ensureStateReady();
-            const isFcDraft = state.phase === "draft_fc";
-            const fcPanel = document.getElementById("fc-draft-panel");
-            if (fcPanel) fcPanel.classList.toggle("hidden", !isFcDraft);
-
+            renderFcDraftPanel();
             const podium = document.getElementById("managers-podium");
             if (podium) {
-                const activeInspectedId = state.inspectedManagerId && state.managers.some(m => m.id === state.inspectedManagerId)
-                    ? state.inspectedManagerId
-                    : state.myId;
                 podium.innerHTML = state.managers.map(m => {
-                    const r = m.roster || [];
-                    const avgOvr = r.length ? Math.round(r.reduce((s, p) => s + (p.ovr || 85), 0) / r.length) : "—";
-                    const isSelected = m.id === activeInspectedId;
-                    const borderClass = isSelected ? "border-sky-400 ring-1 ring-sky-400/40" : "border-slate-800 hover:border-slate-600";
+                    const active = m.id === state.inspectedManagerId;
                     return `
-                    <button type="button" onclick="inspectManager('${m.id}')" class="p-3 rounded-xl bg-slate-950 border ${borderClass} text-center transition-all cursor-pointer w-full">
-                        <div class="text-lg">${m.icon || "🏀"}</div>
-                        <div class="text-xs font-extrabold text-white truncate">${m.name}</div>
-                        <div class="text-xs font-bold text-emerald-400">$${m.budget}M</div>
-                        <div class="text-[11px] text-slate-400">${r.length}/12 Oyuncu</div>
-                        <div class="mt-1 inline-block px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-black text-amber-300">OVR: ${avgOvr}</div>
-                    </button>`;
+                        <button type="button" onclick="state.inspectedManagerId='${m.id}';renderRosterInspector();renderAuctionUI();" class="p-3 rounded-2xl bg-slate-900/90 border ${active ? "border-amber-400" : "border-slate-800"} text-left">
+                            <div class="text-xs font-black text-white truncate">${m.icon || "🏀"} ${m.name}</div>
+                            <div class="text-[11px] text-amber-300 mt-0.5">$${m.budget ?? 180}M • ${(m.roster || []).length} Oyuncu</div>
+                        </button>
+                    `;
                 }).join("");
             }
-
-            const inspected = state.managers.find(m => m.id === state.inspectedManagerId)
-                || state.managers.find(m => m.id === state.myId)
-                || state.managers[0];
-            const inspectedRoster = inspected?.roster || [];
-            const inspectedAvgOvr = inspectedRoster.length
-                ? Math.round(inspectedRoster.reduce((s, p) => s + (p.ovr || 85), 0) / inspectedRoster.length)
-                : "—";
-
-            const titleEl = document.getElementById("inspected-roster-title");
-            if (titleEl && inspected) {
-                titleEl.textContent = inspected.id === state.myId ? "Kadrom" : `${inspected.icon || "🏀"} ${inspected.name} — Oyuncular`;
-            }
-            const ovrEl = document.getElementById("inspected-roster-ovr");
-            if (ovrEl) ovrEl.textContent = `OVR: ${inspectedAvgOvr}`;
-
-            const myRosterCount = document.getElementById("my-roster-count");
-            if (myRosterCount) myRosterCount.textContent = `${inspectedRoster.length} / 12`;
-            const slots = document.getElementById("my-roster-slots");
-            if (slots) {
-                slots.innerHTML = (!inspected || !inspectedRoster.length)
-                    ? '<div class="text-slate-500">Henüz oyuncu seçilmedi.</div>'
-                    : inspectedRoster.map(p => `
-                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-8 h-8 rounded-lg object-cover bg-slate-900 border border-slate-700 shrink-0">
-                                <div class="truncate">
-                                    <div class="font-bold text-white truncate">${p.pos} • ${p.name}</div>
-                                    <div class="text-[10px] font-bold text-emerald-400">OVR ${p.ovr || 85} • ${p.team || "NBA"}</div>
-                                </div>
-                            </div>
-                        </div>`).join("");
-            }
-        }
-
-        function inspectManager(managerId) {
-            state.inspectedManagerId = managerId;
-            renderAuctionUI();
-        }
-        window.inspectManager = inspectManager;
-
-        function toggleChatMinimize() {
-            state.chatMinimized = !state.chatMinimized;
-            const body = document.getElementById("chat-body");
-            const widget = document.getElementById("chat-widget");
-            if (body) body.classList.toggle("hidden", state.chatMinimized);
-            if (widget) widget.classList.toggle("h-[500px]", !state.chatMinimized);
-        }
-        window.toggleChatMinimize = toggleChatMinimize;
-
-        function getDisplayNameFromRaw(raw) {
-            const cleaned = sanitizeNickname(raw).trim();
-            return cleaned.length >= 2 ? cleaned : "Koç";
-        }
-
-        function sanitizeChatPayload(msg) {
-            if (!msg || typeof msg.text !== "string") return null;
-            const text = msg.text.replace(/\s+/g, " ").trim().slice(0, 160);
-            if (!text) return null;
-            return {
-                id: typeof msg.id === "string" ? msg.id.slice(0, 48) : "",
-                sender: getDisplayNameFromRaw(msg.sender),
-                icon: ICONS.includes(msg.icon) ? msg.icon : "🏀",
-                text,
-                time: typeof msg.time === "string" ? msg.time.slice(0, 8) : new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-            };
-        }
-
-        function isChatAllowedForPeer(peerKey, msg) {
-            const now = Date.now();
-            const key = String(peerKey || "unknown");
-            const bucket = state.peerChatLimits[key] || { timestamps: [], lastText: "", lastAt: 0 };
-            bucket.timestamps = bucket.timestamps.filter(t => now - t < 6000);
-            if (bucket.timestamps.length >= 4) { state.peerChatLimits[key] = bucket; return false; }
-            const normText = (msg && typeof msg.text === "string" ? msg.text : "").replace(/\s+/g, " ").trim().toLowerCase();
-            if (normText && bucket.lastText === normText && now - bucket.lastAt < 4000) { state.peerChatLimits[key] = bucket; return false; }
-            bucket.timestamps.push(now);
-            bucket.lastText = normText;
-            bucket.lastAt = now;
-            state.peerChatLimits[key] = bucket;
-            return true;
-        }
-
-        function updateChatLimitUI() {
-            const input = document.getElementById("chat-input");
-            const counter = document.getElementById("chat-char-count");
-            if (!input || !counter) return;
-            const len = input.value.length;
-            counter.textContent = `${len} / 160`;
-            counter.className = len >= 160 ? "text-amber-400 font-bold" : "text-slate-500";
-        }
-        window.updateChatLimitUI = updateChatLimitUI;
-
-        function sendChatMessage(e) {
-            e.preventDefault();
-            const input = document.getElementById("chat-input");
-            const text = (input?.value || "").replace(/\s+/g, " ").trim();
-            if (!text) return;
-            if (text.length > 160) return showToast("Mesaj en fazla 160 karakter olabilir.");
-            const msg = {
-                id: "m-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
-                sender: getDisplayName(),
-                icon: state.myIcon,
-                text: text.slice(0, 160),
-                time: new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
-            };
-            state.chat.push(msg);
-            if (state.chat.length > 150) state.chat.shift();
-            input.value = "";
-            updateChatLimitUI();
-            renderChatMessages();
-            broadcast({ type: "chat", msg });
-        }
-        window.sendChatMessage = sendChatMessage;
-
-        function renderChatMessages() {
-            const wrap = document.getElementById("chat-messages");
-            if (!wrap) return;
-            wrap.innerHTML = state.chat.map(m => `
-                <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                    <div class="flex items-center justify-between text-[11px] mb-1">
-                        <span class="font-bold text-sky-300">${m.icon} ${m.sender}</span>
-                        <span class="text-slate-500">${m.time}</span>
-                    </div>
-                    <div class="text-slate-200 break-words">${m.text}</div>
-                </div>
-            `).join("");
-            wrap.scrollTop = wrap.scrollHeight;
+            renderRosterInspector();
         }
 
         function renderAllRosters() {
-            ensureStateReady();
             const grid = document.getElementById("all-rosters-grid");
             if (!grid) return;
-            grid.innerHTML = state.managers.map(m => `
-                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-white">${m.icon || "🏀"} ${m.name}</span>
-                        <span class="text-xs font-bold text-emerald-400">${(m.roster || []).length}/12</span>
+            grid.innerHTML = state.managers.map(m => {
+                const roster = Array.isArray(m.roster) ? m.roster : [];
+                return `
+                    <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+                        <div class="flex items-center justify-between text-xs font-black text-white">
+                            <span>${m.icon || "🏀"} ${m.name}</span>
+                            <span class="text-amber-400">${roster.length} / 12</span>
+                        </div>
+                        <div class="space-y-1 text-xs text-slate-300">
+                            ${roster.length ? roster.map(p => `<div class="flex justify-between"><span>${p.pos} ${p.name}</span><span class="text-emerald-300">OVR ${p.ovr}</span></div>`).join("") : `<div class="text-slate-500">Kadro boş</div>`}
+                        </div>
                     </div>
-                    <div class="space-y-1 text-xs text-slate-300">
-                        ${(m.roster || []).length ? m.roster.map(p => `<div class="flex justify-between"><span>${p.pos} • ${p.name}</span><span class="text-amber-400">OVR ${p.ovr || 85}</span></div>`).join("") : '<div class="text-slate-500">Henüz oyuncu yok.</div>'}
-                    </div>
-                </div>
-            `).join("");
+                `;
+            }).join("");
         }
 
         function renderStandings() {
-            ensureStateReady();
-            const box = document.getElementById("league-standings");
-            if (!box) return;
+            const el = document.getElementById("league-standings");
+            if (!el) return;
             const sorted = [...state.managers].sort((a, b) => (b.wins || 0) - (a.wins || 0));
-            box.innerHTML = sorted.map((m, idx) => `
+            el.innerHTML = sorted.map((m, idx) => `
                 <div class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800">
-                    <span class="font-bold text-white">#${idx + 1} ${m.icon || "🏀"} ${m.name}</span>
-                    <span class="text-xs font-extrabold text-amber-400">${m.wins || 0}G - ${m.losses || 0}M</span>
+                    <span class="font-extrabold text-white">#${idx + 1} ${m.icon || "🏀"} ${m.name}</span>
+                    <span class="text-xs font-bold text-emerald-300">${m.wins || 0}G - ${m.losses || 0}M</span>
                 </div>
             `).join("");
         }
 
         function simulateLeagueRound() {
-            ensureStateReady();
-            if (state.managers.length < 2) return showToast("Lig simülasyonu için en az 2 yönetici gerekli.");
-            const tacticBonuses = { pace: 2.0, paint: 1.8, balanced: 1.5, defense: 2.2, iso: 1.9, three: 2.1 };
-            const scores = state.managers.map(m => {
-                const rosterAvg = (m.roster || []).reduce((acc, p) => acc + (p.ovr || 82), 0) / Math.max(1, (m.roster || []).length);
-                const tacticBonus = tacticBonuses[state.tactic] || 1.5;
-                return { manager: m, power: rosterAvg + tacticBonus + Math.random() * 18 };
+            state.managers.forEach(m => {
+                if (Math.random() > 0.5) m.wins = (m.wins || 0) + 1;
+                else m.losses = (m.losses || 0) + 1;
             });
-            scores.sort((a, b) => b.power - a.power);
-            scores[0].manager.wins = (scores[0].manager.wins || 0) + 1;
-            scores[scores.length - 1].manager.losses = (scores[scores.length - 1].manager.losses || 0) + 1;
             renderStandings();
-            showToast("Hafta simüle edildi: " + scores[0].manager.name + " kazandı!");
+            showToast("Lig haftası simüle edildi.");
         }
         window.simulateLeagueRound = simulateLeagueRound;
 
         function saveCurrentDraft() {
             ensureStateReady();
-            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
-            const roster = (me?.roster || []).filter(Boolean);
-            if (!roster.length) return showToast("Kaydedilecek oyuncu yok! Önce birkaç oyuncu seç.");
+            const picked = Object.entries(state.fcDraftSlots)
+                .filter(([, p]) => !!p)
+                .map(([slot, p]) => ({ ...p, slot }));
+            const me = state.managers.find(m => m.id === state.myId);
+            const players = picked.length ? picked : (me?.roster || []);
+            if (!players.length) {
+                return showToast("Kaydedilecek oyuncu bulunamadı. Önce draft yap.");
+            }
             const nameInput = document.getElementById("save-draft-name-input");
-            const customTitle = (nameInput?.value || "").trim();
-            const avgOvr = Math.round(roster.reduce((s, p) => s + (p.ovr || 85), 0) / roster.length);
-            const draftItem = {
-                id: "draft-" + Date.now(),
-                title: customTitle || `3D Draft #${(state.savedDrafts.length || 0) + 1}`,
-                mode: state.mode,
+            const customTitle = sanitizeNickname(nameInput?.value || "").trim();
+            const avgOvr = Math.round(players.reduce((acc, p) => acc + (Number(p.ovr) || 82), 0) / players.length);
+            const entry = {
+                id: "draft-" + Date.now() + "-" + Math.random().toString(36).slice(2, 5),
+                title: customTitle || `NBA 2026 Draft #${state.savedDrafts.length + 1}`,
+                savedAt: new Date().toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }),
                 avgOvr,
-                players: roster.map(p => ({ id: p.id, name: p.name, pos: p.pos, ovr: p.ovr || 85, team: p.team || "NBA", nbaId: p.nbaId || null, color: p.color || "#334155", num: p.num || 0 })),
-                savedAt: new Date().toLocaleDateString("tr-TR") + " " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+                players
             };
-            state.savedDrafts.unshift(draftItem);
+            state.savedDrafts.unshift(entry);
             if (nameInput) nameInput.value = "";
             renderProfilePage();
-            showToast(`"${draftItem.title}" profiline kaydedildi!`);
+            showToast(`"${entry.title}" profiline kaydedildi!`);
         }
         window.saveCurrentDraft = saveCurrentDraft;
 
         function deleteSavedDraft(draftId) {
-            state.savedDrafts = (state.savedDrafts || []).filter(d => d.id !== draftId);
+            state.savedDrafts = state.savedDrafts.filter(d => d.id !== draftId);
             renderProfilePage();
             showToast("Kayıtlı draft silindi.");
         }
         window.deleteSavedDraft = deleteSavedDraft;
 
         function renderProfilePage() {
-            const avatarEl = document.getElementById("profile-avatar-icon");
+            ensureStateReady();
+            const iconEl = document.getElementById("profile-avatar-icon");
             const nameEl = document.getElementById("profile-coach-name");
             const totalEl = document.getElementById("profile-stat-total");
             const savedEl = document.getElementById("profile-stat-saved");
-            const bestOvrEl = document.getElementById("profile-stat-best-ovr");
+            const bestEl = document.getElementById("profile-stat-best-ovr");
             const listEl = document.getElementById("saved-drafts-list");
 
-            if (avatarEl) avatarEl.textContent = state.myIcon || "🏀";
+            if (iconEl) iconEl.textContent = state.myIcon || "🏀";
             if (nameEl) nameEl.textContent = getDisplayName();
-            const drafts = state.savedDrafts || [];
-            if (totalEl) totalEl.textContent = String(Math.max(state.totalDraftsCount || 0, drafts.length));
-            if (savedEl) savedEl.textContent = String(drafts.length);
-            const bestOvr = drafts.length ? Math.max(...drafts.map(d => d.avgOvr || 0)) : null;
-            if (bestOvrEl) bestOvrEl.textContent = bestOvr ? `${bestOvr}` : "—";
+            if (totalEl) totalEl.textContent = String(state.totalDraftsCount || 0);
+            if (savedEl) savedEl.textContent = String(state.savedDrafts.length);
+
+            const bestOvr = state.savedDrafts.reduce((max, d) => Math.max(max, Number(d.avgOvr) || 0), 0);
+            if (bestEl) bestEl.textContent = bestOvr ? `OVR ${bestOvr}` : "—";
 
             if (!listEl) return;
-            if (!drafts.length) {
-                listEl.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-slate-950/60 border border-dashed border-slate-700 text-center text-xs text-slate-400">Henüz kayıtlı bir draftın yok. Draft ekranında veya yukarıda <b>"Kaydet"</b> butonuna basarak kadrolarını burada saklayabilirsin.</div>';
+            if (!state.savedDrafts.length) {
+                listEl.innerHTML = `<div class="col-span-full p-5 rounded-2xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 text-center">Henüz kayıtlı draftın yok. 3D Draft ekranında veya yukarıdaki butondan kadronu kaydedebilirsin.</div>`;
                 return;
             }
-            listEl.innerHTML = drafts.map(d => `
-                <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-3 hover:border-amber-400/50 transition-colors">
+            listEl.innerHTML = state.savedDrafts.map(d => `
+                <div class="p-4 rounded-2xl bg-slate-950/90 border border-slate-800 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="text-sm font-black text-white">${d.title}</div>
@@ -1578,6 +1585,44 @@
                     </div>
                 </div>
             `).join("");
+        }
+
+        async function fetchAllNbaPlayers() {
+            try {
+                const res = await fetch("https://cdn.jsdelivr.net/gh/bttmly/nba/data/players.json");
+                if (!res.ok) throw new Error("Network error");
+                const data = await res.json();
+                if (!Array.isArray(data)) return;
+                const existingNames = new Set(PLAYER_POOL.map(p => p.name.toLowerCase()));
+                const additions = [];
+                data.slice(0, 450).forEach((item, idx) => {
+                    const fullName = `${item.firstName || ""} ${item.lastName || ""}`.trim();
+                    if (!fullName) return;
+                    const key = fullName.toLowerCase();
+                    if (existingNames.has(key)) return;
+                    const rosterEntry = NBA_COM_ROSTER_2026[key];
+                    const pos = rosterEntry?.pos || KNOWN_POSITIONS[key];
+                    if (!pos) return;
+                    existingNames.add(key);
+                    const isHistoric = HISTORIC_NAMES_SET.has(key);
+                    additions.push({
+                        id: "api-" + (item.playerId || idx),
+                        nbaId: Number(item.playerId) || 0,
+                        name: fullName,
+                        pos,
+                        era: isHistoric ? "Historic" : "2026-27",
+                        team: rosterEntry?.team || "NBA",
+                        num: rosterEntry?.num || ((idx % 50) + 1),
+                        ovr: isHistoric ? 92 + (idx % 6) : 76 + (idx % 16),
+                        color: "#0f172a",
+                        pool: isHistoric ? "legends" : "draft26"
+                    });
+                });
+                state.customPlayers = additions;
+                updatePoolCount();
+            } catch (err) {
+                updatePoolCount();
+            }
         }
 
         window.addEventListener("beforeunload", e => {
