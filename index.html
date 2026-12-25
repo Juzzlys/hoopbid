@@ -596,6 +596,60 @@
             if (el) el.textContent = `Havuz: ${pool.length} Oyuncu`;
         }
 
+        async function fetchExternalPlayers() {
+            const sources = [
+                "https://raw.githubusercontent.com/bttmly/nba/master/data/players.json",
+                "https://cdn.jsdelivr.net/gh/bttmly/nba@master/data/players.json"
+            ];
+            for (const url of sources) {
+                try {
+                    const res = await fetch(url, { cache: "no-store" });
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (!Array.isArray(data) || !data.length) continue;
+
+                    const posCycle = ["PG", "SG", "SF", "PF", "C"];
+                    const existingIds = new Set([...PLAYER_POOL, ...state.customPlayers].map(p => String(p.nbaId || p.id)));
+                    const added = [];
+
+                    data.forEach((raw, idx) => {
+                        const nbaId = raw.playerId || raw.id || raw.personId;
+                        const first = raw.firstName || "";
+                        const last = raw.lastName || "";
+                        const fullName = (raw.fullName || raw.name || `${first} ${last}`).trim();
+                        if (!fullName || !nbaId) return;
+                        const key = String(nbaId);
+                        if (existingIds.has(key)) return;
+                        existingIds.add(key);
+
+                        const rawPos = String(raw.pos || raw.position || "").toUpperCase();
+                        const pos = VALID_POS.has(rawPos) ? rawPos : posCycle[idx % posCycle.length];
+                        const ovr = 72 + ((idx * 7) % 21);
+
+                        added.push(normalizePlayer({
+                            id: `ext_${key}`,
+                            nbaId: Number(nbaId) || key,
+                            name: fullName,
+                            pos,
+                            team: raw.teamName || raw.team || "NBA",
+                            ovr,
+                            era: "modern",
+                            price: Math.max(10, Math.round((ovr - 65) * 1.4))
+                        }));
+                    });
+
+                    if (added.length) {
+                        state.customPlayers = [...state.customPlayers, ...added.slice(0, 1500)];
+                        updatePoolCount();
+                        showToast(`${state.customPlayers.length} ek oyuncu havuza alındı.`);
+                    }
+                    return;
+                } catch (_) {
+                    // Sıradaki kaynağa geç
+                }
+            }
+        }
+
         function switchTab(tabName) {
             document.querySelectorAll(".tab-section").forEach(sec => sec.classList.add("hidden"));
             document.getElementById(`tab-${tabName}`)?.classList.remove("hidden");
@@ -1417,6 +1471,7 @@
             renderChatMessages();
             updateAdvancedTactics();
             selectModeCard("draft_2026");
+            fetchExternalPlayers();
         });
     </script>
 </body>
