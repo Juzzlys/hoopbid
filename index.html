@@ -99,10 +99,10 @@
                     <div>
                         <label class="block text-xs font-semibold text-slate-400 mb-1">Arka Plan</label>
                         <select id="bg-select" onchange="changeBackgroundTheme()" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-                            <option value="court" selected>🏀 Basketbol Sahası (Hareketli)</option>
-                            <option value="car">🏎️ Araba / Gece Yarışı (Hareketli)</option>
-                            <option value="scenery">🌄 Manzara (Hareketli)</option>
-                            <option value="motion">✨ Arena Işıkları (Hareketli)</option>
+                            <option value="court" selected>🏀 Basketbol Sahası (GIF)</option>
+                            <option value="car">🏎️ Araba / Gece Yarışı (GIF)</option>
+                            <option value="scenery">🌄 Manzara (GIF)</option>
+                            <option value="motion">✨ Arena Işıkları (GIF)</option>
                         </select>
                     </div>
                     <div>
@@ -161,30 +161,42 @@
                                 <span class="text-[11px] font-extrabold text-sky-300">Hazır NBA ID Listesi</span>
                                 <input id="nba-ref-search" type="text" oninput="renderNbaIdReference()" placeholder="Oyuncu ara..." class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white w-28">
                             </div>
-                            <div id="nba-id-reference-list" class="max-h-48 overflow-y-auto space-y-1 pr-1"></div>
+                            <div id="nba-id-reference-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1"></div>
                         </div>
-                        <!-- Sağ Taraf: Form -->
-                        <form onsubmit="addCustomPlayer(event)" class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-6 gap-2.5 content-start">
-                            <input id="custom-p-name" type="text" maxlength="28" placeholder="Oyuncu Adı" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <select id="custom-p-pos" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <option value="PG">PG</option>
-                                <option value="SG">SG</option>
-                                <option value="SF">SF</option>
-                                <option value="PF">PF</option>
-                                <option value="C">C</option>
-                            </select>
-                            <input id="custom-p-team" type="text" maxlength="22" placeholder="Takım" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <input id="custom-p-num" type="number" min="0" max="99" value="7" placeholder="#" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <button type="submit" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Ekle</button>
-                            <input id="custom-p-nbaid" type="number" min="1" placeholder="NBA ID (opsiyonel)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <input id="custom-p-ovr" type="number" min="70" max="99" value="90" placeholder="OVR" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                            <select id="custom-p-pool" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
-                                <option value="modern">2010–2026 Modern</option>
-                                <option value="eu_tr">Avrupa & Türk Yıldızları</option>
-                                <option value="legends">60s–90s Efsaneler</option>
-                            </select>
-                            <input id="custom-p-color" type="color" value="#f59e0b" class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 p-1 cursor-pointer">
-                        </form>
+                        <!-- Sağ Taraf: Form + Eklenen Özel Oyuncular -->
+                        <div class="lg:col-span-7 space-y-3">
+                            <form onsubmit="addCustomPlayer(event)" class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 content-start">
+                                <input id="custom-p-name" type="text" maxlength="28" placeholder="Oyuncu Adı" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <select id="custom-p-pos" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                    <option value="PG">PG</option>
+                                    <option value="SG">SG</option>
+                                    <option value="SF">SF</option>
+                                    <option value="PF">PF</option>
+                                    <option value="C">C</option>
+                                </select>
+                                <input id="custom-p-team" type="text" maxlength="22" placeholder="Takım" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <input id="custom-p-num" type="number" min="0" max="99" value="7" placeholder="#" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <button type="submit" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">Ekle</button>
+                                <input id="custom-p-nbaid" type="number" min="1" placeholder="NBA ID (opsiyonel)" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <input id="custom-p-ovr" type="number" min="70" max="99" value="90" placeholder="OVR" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                <select id="custom-p-pool" class="sm:col-span-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white">
+                                    <option value="modern">2010–2026 Modern</option>
+                                    <option value="eu_tr">Avrupa & Türk Yıldızları</option>
+                                    <option value="legends">60s–90s Efsaneler</option>
+                                </select>
+                                <input id="custom-p-color" type="color" value="#f59e0b" class="w-full h-9 rounded-xl bg-slate-950 border border-slate-700 p-1 cursor-pointer">
+                            </form>
+
+                            <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3 space-y-2">
+                                <div class="flex items-center justify-between text-[11px]">
+                                    <span class="font-extrabold text-amber-300">Eklenen Özel Oyuncular (Müzayede Havuzunda)</span>
+                                    <span class="text-slate-500">Silmek için tıkla</span>
+                                </div>
+                                <div id="custom-players-list" class="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
+                                    <span class="text-[11px] text-slate-500">Henüz özel oyuncu eklenmedi.</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -334,21 +346,25 @@
 
         const ICONS = ["🏀", "👑", "🔥", "🦁", "⚡", "🏆", "🎯", "🐐"];
 
-        // Gerçek fotoğraf URL'leri (ağ engeline düşerse SVG sahne fallback'ine geçer)
+        // Hareketli GIF / görsel URL'leri (ağ engeline düşerse SVG sahne fallback'ine geçer)
         const BG_PHOTOS = {
             court: [
+                "https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif",
                 "https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=1920&q=80",
                 svgScene("#ea580c", "#1e293b", "COURT")
             ],
             car: [
+                "https://media.giphy.com/media/3o7abB06u9bNzA8lu8/giphy.gif",
                 "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=1920&q=80",
                 svgScene("#e11d48", "#0f172a", "NIGHT GT")
             ],
             scenery: [
+                "https://media.giphy.com/media/26BRv0ThflsHCqDrG/giphy.gif",
                 "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80",
                 svgScene("#0d9488", "#0f172a", "HORIZON")
             ],
             motion: [
+                "https://media.giphy.com/media/xT9IgG50Fb7Mi0prBC/giphy.gif",
                 "https://images.unsplash.com/photo-1504450758481-7338bbe75c8e?auto=format&fit=crop&w=1920&q=80",
                 svgScene("#7c3aed", "#090d16", "ARENA")
             ]
@@ -408,20 +424,23 @@
             state.bgTheme = theme;
             const layer = document.getElementById("motion-bg-layer");
             if (!layer) return;
-            const [photoUrl, fallbackUrl] = BG_PHOTOS[theme] || BG_PHOTOS.court;
-            const probe = new Image();
-            probe.onload = () => {
-                if (state.bgTheme === theme) {
-                    layer.style.backgroundImage = `url("${photoUrl}")`;
-                }
-            };
-            probe.onerror = () => {
-                if (state.bgTheme === theme) {
-                    layer.style.backgroundImage = `url("${fallbackUrl}")`;
-                }
-            };
+            const candidates = BG_PHOTOS[theme] || BG_PHOTOS.court;
+            const fallbackUrl = candidates[candidates.length - 1];
             layer.style.backgroundImage = `url("${fallbackUrl}")`;
-            probe.src = photoUrl;
+
+            const tryLoad = (idx) => {
+                if (idx >= candidates.length - 1 || state.bgTheme !== theme) return;
+                const url = candidates[idx];
+                const probe = new Image();
+                probe.onload = () => {
+                    if (state.bgTheme === theme) {
+                        layer.style.backgroundImage = `url("${url}")`;
+                    }
+                };
+                probe.onerror = () => tryLoad(idx + 1);
+                probe.src = url;
+            };
+            tryLoad(0);
         }
 
         function getCombinedPool() {
@@ -447,8 +466,35 @@
             });
             document.getElementById("custom-p-name").value = "";
             document.getElementById("custom-p-nbaid").value = "";
+            renderCustomPlayersList();
             updatePoolCount();
             showToast(`${name} havuza eklendi!`);
+        }
+
+        function removeCustomPlayer(playerId) {
+            state.customPlayers = (state.customPlayers || []).filter(p => p.id !== playerId);
+            renderCustomPlayersList();
+            updatePoolCount();
+            showToast("Özel oyuncu havuzdan çıkarıldı.");
+        }
+        window.removeCustomPlayer = removeCustomPlayer;
+
+        function renderCustomPlayersList() {
+            const wrap = document.getElementById("custom-players-list");
+            if (!wrap) return;
+            const list = state.customPlayers || [];
+            if (!list.length) {
+                wrap.innerHTML = '<span class="text-[11px] text-slate-500">Henüz özel oyuncu eklenmedi.</span>';
+                return;
+            }
+            wrap.innerHTML = list.map(p => `
+                <button type="button" onclick="removeCustomPlayer('${p.id}')" class="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-rose-950/60 border border-slate-700 hover:border-rose-500/50 text-left text-[11px]">
+                    <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-6 h-6 rounded-lg object-cover bg-slate-950 shrink-0">
+                    <span class="font-bold text-white">${p.name}</span>
+                    <span class="text-amber-400 font-semibold">${p.pos} • ${p.ovr}</span>
+                    <span class="text-rose-400 font-black">×</span>
+                </button>
+            `).join("");
         }
 
         function updatePoolCount() {
@@ -484,9 +530,15 @@
                 !q || p.name.toLowerCase().includes(q) || String(p.nbaId).includes(q) || p.team.toLowerCase().includes(q)
             );
             wrap.innerHTML = list.map(p => `
-                <button type="button" onclick="fillCustomPlayerFromRef('${p.id}')" class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left text-[11px]">
-                    <span class="font-bold text-slate-200 truncate">${p.name}</span>
-                    <span class="text-amber-400 font-mono ml-2 shrink-0">#${p.nbaId}</span>
+                <button type="button" onclick="fillCustomPlayerFromRef('${p.id}')" class="w-full flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left text-[11px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-7 h-7 rounded-lg object-cover bg-slate-950 border border-slate-700 shrink-0">
+                        <div class="truncate">
+                            <div class="font-bold text-slate-200 truncate">${p.name}</div>
+                            <div class="text-[10px] text-slate-400 truncate">${p.pos} • ${p.team}</div>
+                        </div>
+                    </div>
+                    <span class="text-amber-400 font-mono shrink-0">#${p.nbaId}</span>
                 </button>
             `).join("");
         }
@@ -1188,6 +1240,7 @@
         changeBackgroundTheme();
         renderIconPicker();
         renderNbaIdReference();
+        renderCustomPlayersList();
         updateServerButtonUI();
         renderRoomPlayers();
         renderAuctionUI();
