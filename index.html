@@ -259,7 +259,6 @@
                         <button type="button" onclick="placeBid(5)" class="bid-btn px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-black text-xs">+$5M Teklif</button>
                         <button type="button" onclick="placeBid(15)" class="bid-btn px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs">+$15M Teklif</button>
                         <button type="button" onclick="passLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Lotu Geç</button>
-                        <button type="button" onclick="autoFillRemaining()" class="ml-auto px-4 py-2.5 rounded-xl bg-purple-500/80 hover:bg-purple-500 text-white font-bold text-xs">Kalanı Oto Doldur</button>
                     </div>
                 </div>
 
@@ -917,7 +916,19 @@
 
         function startAuction() {
             if (state.roomCode && !state.isHost) return showToast("Müzayedeyi sadece kurucu başlatabilir.");
-            state.managers = buildManagersList();
+            const budget = Number(document.getElementById("budget-input")?.value) || 300;
+            if (state.roomCode && state.isHost) {
+                // Online odada bağlı misafirleri silme, sadece bütçe ve kadroları sıfırla
+                state.managers = state.managers.map(m => ({
+                    ...m,
+                    budget,
+                    roster: [],
+                    wins: 0,
+                    losses: 0
+                }));
+            } else {
+                state.managers = buildManagersList();
+            }
             const pool = [...updatePoolCount()].sort(() => Math.random() - 0.5).slice(0, 24);
             state.deck = pool;
             state.lotIdx = 0;
@@ -962,7 +973,15 @@
 
         function placeBid(inc) {
             ensureStateReady();
-            const me = state.managers.find(m => m.id === state.myId);
+            let me = state.managers.find(m => m.id === state.myId);
+            if (!me && state.peer && state.peer.id) {
+                me = state.managers.find(m => m.id === state.peer.id);
+                if (me) state.myId = me.id;
+            }
+            if (!me) {
+                me = state.managers.find(m => m.name === getDisplayName());
+                if (me) state.myId = me.id;
+            }
             if (!me) return showToast("Yönetici kaydı bulunamadı.");
             if (state.roomCode && !state.isHost) {
                 if (state.highBidderId === me.id) return showToast("En yüksek teklif zaten sende!");
@@ -1051,24 +1070,6 @@
             }
             renderAuctionUI();
             broadcast({ type: "lot_sold", deck: state.deck, managers: state.managers, lotIdx: state.lotIdx });
-        }
-
-        function autoFillRemaining() {
-            if (state.roomCode && !state.isHost) return showToast("Sadece kurucu oto doldurabilir.");
-            ensureStateReady();
-            for (let i = state.lotIdx; i < state.deck.length; i++) {
-                const p = state.deck[i];
-                const eligible = state.managers.filter(m => m.roster.length < 7 && m.budget >= 10);
-                if (!eligible.length) break;
-                const pick = eligible[i % eligible.length];
-                pick.budget -= 10;
-                pick.roster.push({ ...p, paid: 10 });
-            }
-            state.lotIdx = state.deck.length;
-            clearInterval(state.timerHandle);
-            clearInterval(state.aiHandle);
-            switchTab("rosters");
-            showToast("Kalan kadrolar otomatik dolduruldu.");
         }
 
         function renderAuctionUI() {
