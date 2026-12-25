@@ -81,7 +81,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">Koç Adın</label>
-                        <input id="input-manager-name" type="text" value="Koç Ahmet" maxlength="18" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-yellow-400">
+                        <input id="input-manager-name" oninput="syncMyProfile()" type="text" value="Koç Ahmet" maxlength="18" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-sm font-bold focus:outline-none focus:border-yellow-400">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1.5">Oyuncu Havuzu</label>
@@ -497,13 +497,33 @@
         }
 
         function renderIconPicker() {
-            const el = document.getElementById("icon-picker");
-            el.innerHTML = ICONS.map(ic =>
-                `<button onclick="selectIcon('${ic}')" class="w-10 h-10 rounded-xl text-xl flex items-center justify-center border transition ${state.myIcon === ic ? 'bg-yellow-400/20 border-yellow-400 scale-105' : 'bg-slate-900 border-slate-700'}">${ic}</button>`
-            ).join("");
+            const picker = document.getElementById("icon-picker");
+            if (!picker) return;
+            picker.innerHTML = ICONS.map(ic => {
+                const active = ic === state.myIcon;
+                return `<button type="button" onclick="selectIcon('${ic}')" class="btn-press w-10 h-10 rounded-xl text-lg flex items-center justify-center border ${active ? 'bg-yellow-400/20 border-yellow-400 scale-105' : 'bg-slate-900 border-slate-700 hover:border-slate-500'}">${ic}</button>`;
+            }).join("");
         }
 
-        function selectIcon(ic) { state.myIcon = ic; renderIconPicker(); }
+        function selectIcon(ic) {
+            state.myIcon = ic;
+            renderIconPicker();
+            syncMyProfile();
+        }
+        function syncMyProfile() {
+            const newName = document.getElementById("input-manager-name").value.trim() || "Koç";
+            if (isHost && roomPlayers.length > 0) {
+                const me = roomPlayers.find(p => p.id === "host");
+                if (me) {
+                    me.name = newName;
+                    me.icon = state.myIcon;
+                    renderRoomPlayers();
+                    broadcast({ type: "players", players: roomPlayers });
+                }
+            } else if (!isHost && hostConn && hostConn.open) {
+                hostConn.send({ type: "update_profile", name: newName, icon: state.myIcon });
+            }
+        }
         function setTimer(val) {
             state.bidTimerMax = val;
             document.querySelectorAll(".timer-btn").forEach(b => {
@@ -601,6 +621,14 @@
                         renderRoomPlayers();
                         broadcast({ type: "players", players: roomPlayers });
                         showToast(`${pl.icon} ${pl.name} odaya katıldı! 🎉`);
+                    } else if (data.type === "update_profile") {
+                        const pl = roomPlayers.find(p => p.id === conn.peer);
+                        if (pl) {
+                            pl.name = data.name;
+                            pl.icon = data.icon;
+                            renderRoomPlayers();
+                            broadcast({ type: "players", players: roomPlayers });
+                        }
                     } else if (data.type === "bid") {
                         applyBid(data.managerId, data.amount, true);
                     } else if (data.type === "pass") {
