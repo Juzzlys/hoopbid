@@ -180,7 +180,7 @@
                 <div class="lg:col-span-2 space-y-4">
                     <div id="current-lot-card" class="glass-panel gold-glow rounded-3xl p-5 flex flex-col sm:flex-row items-center gap-5">
                         <div class="relative shrink-0">
-                            <img id="lot-img" src="" alt="Oyuncu" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover border-2 border-yellow-400 shadow-xl bg-slate-800">
+                            <img id="lot-img" src="" alt="Oyuncu" onerror="this.src=playerAvatar('HB','#eab308','0')" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl object-cover border-2 border-yellow-400 shadow-xl bg-slate-800">
                             <div class="absolute -bottom-2 -right-2 w-10 h-10 rounded-full bg-slate-900 border-2 border-yellow-400 flex items-center justify-center font-black text-yellow-400 text-base shadow-lg" title="Reyting Gizli">?</div>
                         </div>
                         <div class="flex-1 text-center sm:text-left">
@@ -668,11 +668,11 @@
                         roomPlayers = data.players;
                         renderRoomPlayers();
                     } else if (data.type === "start_game") {
-                        state.deck = data.deck;
-                        state.managers = data.managers;
+                        state.deck = Array.isArray(data.deck) && data.deck.length ? data.deck : getFilteredPool().slice(0, 24);
+                        state.managers = Array.isArray(data.managers) ? data.managers : [];
                         state.lotIdx = 0;
-                        state.bidTimerMax = data.bidTimerMax;
-                        state.currentBid = data.currentBid;
+                        state.bidTimerMax = data.bidTimerMax || state.bidTimerMax;
+                        state.currentBid = data.currentBid || 10;
                         state.highBidderId = null;
                         switchTab("auction");
                         renderAuctionUI();
@@ -719,7 +719,7 @@
                 return showToast("Oyunu sadece odayı kuran kişi başlatabilir.");
             }
             const pool = getFilteredPool().sort(() => Math.random() - 0.5).slice(0, 24);
-            state.deck = pool;
+            state.deck = pool.length ? pool : [...PLAYERS].slice(0, 24);
             state.lotIdx = 0;
 
             const myName = document.getElementById("input-manager-name").value.trim() || "Koç Ahmet";
@@ -879,10 +879,26 @@
         }
 
         function renderAuctionUI() {
-            const p = state.deck[state.lotIdx];
+            if (!state.deck.length) {
+                state.deck = getFilteredPool().slice(0, 24);
+                state.lotIdx = 0;
+            }
+            const p = state.deck[state.lotIdx] || state.deck[0];
             if (!p) return;
+
+            if (!state.managers.length) {
+                const myName = document.getElementById("input-manager-name")?.value.trim() || "Koç Ahmet";
+                state.managers = [
+                    { id: "host", name: myName, icon: state.myIcon, budget: state.startingBudget, roster: [], isAI: false },
+                    { id: "ai_0", name: "Koç Popovich", icon: "🦅", budget: state.startingBudget, roster: [], isAI: true },
+                    { id: "ai_1", name: "Koç Jackson", icon: "🐺", budget: state.startingBudget, roster: [], isAI: true },
+                    { id: "ai_2", name: "Koç Auerbach", icon: "🍀", budget: state.startingBudget, roster: [], isAI: true }
+                ];
+            }
+
             document.getElementById("lot-progress").textContent = `Lot ${state.lotIdx + 1} / ${state.deck.length}`;
-            document.getElementById("lot-img").src = p.img;
+            const lotImg = document.getElementById("lot-img");
+            lotImg.src = p.img || playerAvatar(p.name, p.color, p.num);
             document.getElementById("lot-pos").textContent = p.pos;
             document.getElementById("lot-era").textContent = p.era;
             document.getElementById("lot-name").textContent = p.name;
