@@ -194,7 +194,7 @@
                     <button type="button" onclick="createRoom()" class="px-4 py-2.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-extrabold text-xs">Yeni Oda Kur</button>
                     <input id="join-code-input" type="text" placeholder="ODA KODU" class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-xs uppercase tracking-widest text-white w-36">
                     <button type="button" onclick="joinRoom()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">Katıl</button>
-                    <button type="button" onclick="startAuction()" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Müzayedeyi Başlat</button>
+                    <button type="button" id="start-main-btn" onclick="startAuction()" class="ml-auto px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs shadow">Müzayedeyi Başlat</button>
                 </div>
 
                 <div id="room-code-box" class="hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-sky-950/60 border border-sky-500/40 text-xs">
@@ -216,7 +216,23 @@
 
             <!-- MÜZAYEDE -->
             <section id="tab-auction" class="tab-section hidden space-y-4">
-                <div class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
+                <!-- FIFA / EA FC Tarzı 5'li Draft Seçim Paneli -->
+                <div id="fc-draft-panel" class="hidden rounded-2xl bg-slate-900/90 backdrop-blur border border-amber-400/50 p-5 space-y-4 shadow-2xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-[11px] font-black uppercase tracking-widest text-amber-400">EA FC / NBA 2026 DRAFT</div>
+                            <h3 id="fc-draft-slot-title" class="text-xl font-black text-white">1. Seçim: PG (Oyun Kurucu)</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span id="fc-draft-progress" class="px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-xs font-black text-emerald-400">0 / 7 Seçildi</span>
+                            <button type="button" onclick="closeAuctionAndReturn()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs">Draft'ı Kapat</button>
+                        </div>
+                    </div>
+                    <div id="fc-draft-choices" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+                </div>
+
+                <!-- Klasik Müzayede Kartı -->
+                <div id="auction-classic-panel" class="rounded-2xl bg-slate-900/85 backdrop-blur border border-slate-800 p-5 space-y-4">
                     <div class="flex items-center justify-between text-xs font-bold">
                         <span id="lot-counter" class="text-slate-300">Lot 1 / 24</span>
                         <span id="lot-timer-text" class="text-amber-400 font-black">20 sn</span>
@@ -254,6 +270,7 @@
                         <button type="button" onclick="placeAllInBid()" class="bid-btn px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-black text-xs shadow">ALL-IN</button>
                         <button type="button" id="pass-bid-btn" onclick="passMyTurn()" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">Pas Geç</button>
                         <button type="button" onclick="passLot()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs">Lotu Geç (Kurucu)</button>
+                        <button type="button" onclick="closeAuctionAndReturn()" class="ml-auto px-4 py-2.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs">Müzayedeyi Kapat</button>
                     </div>
                 </div>
 
@@ -431,7 +448,9 @@
             timerHandle: null,
             aiHandle: null,
             soundEnabled: true,
-            draftPickNo: 0
+            draftPickNo: 0,
+            fcDraftStep: 0,
+            fcDraftChoices: []
         };
 
         // Web Audio API ile harici dosya olmadan ses efektleri
@@ -757,6 +776,10 @@
                     title.classList.toggle("text-white", !active);
                 }
             });
+            const startBtn = document.getElementById("start-game-btn");
+            if (startBtn) {
+                startBtn.textContent = state.mode === "draft_2026" ? "Draft'ı Başlat" : "Müzayedeyi Başlat";
+            }
             if (state.mode === "blitz") {
                 const tEl = document.getElementById("timer-input");
                 if (tEl) tEl.value = 10;
@@ -772,7 +795,7 @@
             const labels = {
                 "1v1": "1v1 (Botsuz) mod aktif.",
                 "4p_ai": "4 Kişilik (AI Botlu) mod aktif.",
-                "draft_2026": "NBA 2026 Draft modu aktif!",
+                "draft_2026": "FIFA / NBA 2026 Draft modu aktif!",
                 "blitz": "Hızlı Blitz (10 sn) modu aktif!"
             };
             showToast(labels[state.mode] || "Mod güncellendi.");
@@ -1121,19 +1144,27 @@
 
         function startAuction() {
             if (state.roomCode && !state.isHost) return showToast("Müzayedeyi sadece kurucu başlatabilir.");
-            const budget = Number(document.getElementById("budget-input")?.value) || 300;
+            const budget = Number(document.getElementById("budget-input")?.value) || 180;
             if (state.roomCode && state.isHost) {
-                // Online odada bağlı misafirleri silme, sadece bütçe ve kadroları sıfırla
-                state.managers = state.managers.map(m => ({
-                    ...m,
-                    budget,
-                    roster: [],
-                    wins: 0,
-                    losses: 0
-                }));
+                state.managers = state.managers.map(m => ({ ...m, budget, roster: [], wins: 0, losses: 0 }));
             } else {
                 state.managers = buildManagersList();
             }
+
+            // EA FC / FIFA tarzı 5'li kart seçmeli Draft Modu
+            if (state.mode === "draft_2026") {
+                clearInterval(state.timerHandle);
+                clearInterval(state.aiHandle);
+                state.fcDraftStep = 0;
+                state.draftPickNo = 0;
+                state.phase = "draft_fc";
+                switchTab("auction");
+                dealFcDraftChoices();
+                renderAuctionUI();
+                showToast("FIFA / NBA 2026 Draft başladı! Kartını seç.");
+                return;
+            }
+
             const pool = [...updatePoolCount()].sort(() => Math.random() - 0.5).slice(0, 24);
             state.deck = pool;
             state.lotIdx = 0;
@@ -1154,84 +1185,74 @@
             });
         }
 
-        function startAuctionTimer() {
+        const FC_DRAFT_SLOTS = [
+            { pos: "PG", label: "1. Seçim: PG (Oyun Kurucu)" },
+            { pos: "SG", label: "2. Seçim: SG (Şutör Guard)" },
+            { pos: "SF", label: "3. Seçim: SF (Kısa Forvet)" },
+            { pos: "PF", label: "4. Seçim: PF (Uzun Forvet)" },
+            { pos: "C",  label: "5. Seçim: C (Pivot)" },
+            { pos: "ALL", label: "6. Seçim: 6. Adam (Yedek)" },
+            { pos: "ALL", label: "7. Seçim: Rotasyon (Yedek)" }
+        ];
+
+        function dealFcDraftChoices() {
+            const slot = FC_DRAFT_SLOTS[state.fcDraftStep];
+            if (!slot) {
+                state.phase = "league";
+                showToast("Draft tamamlandı! Canlı Lige geçiliyor.");
+                switchTab("league");
+                return;
+            }
+            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
+            const pickedIds = new Set((me?.roster || []).map(p => p.id));
+            const all = getCombinedPool().filter(p => !pickedIds.has(p.id));
+            let candidates = slot.pos === "ALL" ? all : all.filter(p => p.pos === slot.pos);
+            if (candidates.length < 5) candidates = all;
+            state.fcDraftChoices = [...candidates].sort(() => Math.random() - 0.5).slice(0, 5);
+
+            const titleEl = document.getElementById("fc-draft-slot-title");
+            if (titleEl) titleEl.textContent = slot.label;
+            const progEl = document.getElementById("fc-draft-progress");
+            if (progEl) progEl.textContent = `${state.fcDraftStep} / 7 Seçildi`;
+
+            const wrap = document.getElementById("fc-draft-choices");
+            if (wrap) {
+                wrap.innerHTML = state.fcDraftChoices.map((p, i) => `
+                    <button type="button" onclick="pickFcDraftPlayer(${i})" class="group p-3 rounded-2xl bg-gradient-to-b from-slate-950 to-slate-900 border-2 border-slate-700 hover:border-amber-400 hover:-translate-y-1 transition-all text-center space-y-2 shadow-lg">
+                        <div class="flex items-center justify-between text-[10px] font-black">
+                            <span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950">${p.pos}</span>
+                            <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">OVR ${p.ovr || 85}</span>
+                        </div>
+                        <img src="${getPlayerPhotoUrl(p)}" alt="${p.name}" data-player-name="${p.name}" data-player-color="${p.color}" data-player-num="${p.num}" onerror="handlePlayerImgError(this)" class="w-20 h-20 mx-auto rounded-xl object-cover bg-slate-950 border border-slate-800 group-hover:border-amber-400/50">
+                        <div class="text-xs font-black text-white truncate">${p.name}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${p.team}</div>
+                    </button>
+                `).join("");
+            }
+        }
+
+        function pickFcDraftPlayer(choiceIdx) {
+            const p = state.fcDraftChoices[choiceIdx];
+            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
+            if (!p || !me) return;
+            me.roster.push({ ...p, paid: 0 });
+            state.draftPickNo += 1;
+            state.fcDraftStep += 1;
+            playDraftChime();
+            showDraftBanner(me, p, 0, state.draftPickNo);
+            dealFcDraftChoices();
+            renderAuctionUI();
+        }
+        window.pickFcDraftPlayer = pickFcDraftPlayer;
+
+        function closeAuctionAndReturn() {
             clearInterval(state.timerHandle);
             clearInterval(state.aiHandle);
-            state.timerHandle = setInterval(() => {
-                if (state.phase !== "auction") return;
-                if (state.roomCode && !state.isHost) return;
-                state.timerLeft -= 1;
-                if (state.timerLeft <= 0) {
-                    resolveCurrentLot();
-                } else {
-                    if (state.timerLeft <= 5 && state.timerLeft > 0) playTickSound();
-                    renderAuctionUI();
-                    broadcast({
-                        type: "bid_update",
-                        currentBid: state.currentBid, highBidderId: state.highBidderId,
-                        timerLeft: state.timerLeft, managers: state.managers
-                    });
-                }
-            }, 1000);
-            if (!state.roomCode && state.mode === "4p_ai") {
-                state.aiHandle = setInterval(aiMaybeBid, 1800);
-            }
+            state.phase = "lobby";
+            switchTab("lobby");
+            showToast("Müzayede / Draft kapatıldı.");
         }
-
-        function placeBid(inc) {
-            ensureStateReady();
-            let me = state.managers.find(m => m.id === state.myId);
-            if (!me && state.peer && state.peer.id) {
-                me = state.managers.find(m => m.id === state.peer.id);
-                if (me) state.myId = me.id;
-            }
-            if (!me) {
-                me = state.managers.find(m => m.name === getDisplayName());
-                if (me) state.myId = me.id;
-            }
-            if (!me) return showToast("Yönetici kaydı bulunamadı.");
-            if (state.roomCode && !state.isHost) {
-                if (state.highBidderId === me.id) return showToast("En yüksek teklif zaten sende!");
-                if (state.hostConn && state.hostConn.open) {
-                    state.hostConn.send({ type: "bid_request", bidderId: me.id, bidderName: me.name, inc });
-                } else {
-                    showToast("Sunucu bağlantısı koptu.");
-                }
-                return;
-            }
-            processBid(me.id, inc);
-        }
-
-        function processBid(bidderId, inc) {
-            ensureStateReady();
-            const bidder = state.managers.find(m => m.id === bidderId);
-            if (!bidder) return;
-            if (state.highBidderId === bidder.id) {
-                if (bidder.id === state.myId) showToast("En yüksek teklif zaten sende!");
-                return;
-            }
-            if ((bidder.roster || []).length >= 7) {
-                if (bidder.id === state.myId) showToast("Kadron dolu (7/7).");
-                return;
-            }
-            const nextBid = (state.highBidderId ? state.currentBid : (state.currentBid - 1)) + inc;
-            const reserve = Math.max(0, (7 - (bidder.roster.length + 1)) * 1);
-            if (nextBid > bidder.budget - reserve) {
-                if (bidder.id === state.myId) showToast("Kalan slotlar için bütçe rezervi yetersiz!");
-                return;
-            }
-            state.currentBid = nextBid;
-            state.highBidderId = bidder.id;
-            state.passedIds = (state.passedIds || []).filter(id => id !== bidder.id);
-            state.timerLeft = Math.max(state.timerLeft, 8);
-            playBidSound();
-            renderAuctionUI();
-            broadcast({
-                type: "bid_update",
-                currentBid: state.currentBid, highBidderId: state.highBidderId,
-                passedIds: state.passedIds, timerLeft: state.timerLeft, managers: state.managers
-            });
-        }
+        window.closeAuctionAndReturn = closeAuctionAndReturn;
 
         function placeAllInBid() {
             ensureStateReady();
@@ -1319,40 +1340,30 @@
             resolveCurrentLot();
         }
 
-        function resolveCurrentLot() {
-            if (state.roomCode && !state.isHost) return;
-            const player = state.deck[state.lotIdx];
-            if (player && state.highBidderId) {
-                const winner = state.managers.find(m => m.id === state.highBidderId);
-                if (winner) {
-                    winner.budget -= state.currentBid;
-                    winner.roster.push({ ...player, paid: state.currentBid });
-                    state.draftPickNo = (state.draftPickNo || 0) + 1;
-                    playDraftChime();
-                    if (state.mode === "draft_2026" || state.draftPickNo <= 24) {
-                        showDraftBanner(winner, player, state.currentBid, state.draftPickNo);
-                    }
-                }
-            }
-            state.lotIdx += 1;
-            state.currentBid = getStartingBid(state.deck[state.lotIdx]);
+        function endAuction() {
+            if (state.roomCode && !state.isHost) return showToast("Sadece kurucu müzayedeyi kapatabilir.");
+            clearInterval(state.timerHandle);
+            clearInterval(state.aiHandle);
+            state.phase = "lobby";
+            state.deck = [];
+            state.lotIdx = 0;
             state.highBidderId = null;
-            state.timerLeft = state.timerSec;
-
-            if (state.lotIdx >= state.deck.length) {
-                clearInterval(state.timerHandle);
-                clearInterval(state.aiHandle);
-                state.phase = "league";
-                showToast("Müzayede bitti! Canlı Lige geçiliyor.");
-                switchTab("league");
-                return;
-            }
-            renderAuctionUI();
-            broadcast({ type: "lot_sold", deck: state.deck, managers: state.managers, lotIdx: state.lotIdx });
+            state.passedIds = [];
+            switchTab("lobby");
+            showToast("Müzayede kapatıldı, lobiye dönüldü.");
+            broadcast({ type: "room_closed" });
         }
+        window.endAuction = endAuction;
 
         function renderAuctionUI() {
             ensureStateReady();
+            const isFcDraft = state.phase === "draft_fc";
+            const isDraft = state.mode === "draft_2026" || isFcDraft;
+            const fcPanel = document.getElementById("fc-draft-panel");
+            const classicPanel = document.getElementById("auction-classic-panel");
+            if (fcPanel) fcPanel.classList.toggle("hidden", !isFcDraft);
+            if (classicPanel) classicPanel.classList.toggle("hidden", isFcDraft);
+
             const player = state.deck[state.lotIdx] || PLAYER_POOL[0];
             const lotCounter = document.getElementById("lot-counter");
             if (lotCounter) lotCounter.textContent = `Lot ${Math.min(state.lotIdx + 1, state.deck.length || 1)} / ${state.deck.length || 24}`;
@@ -1375,10 +1386,10 @@
             const lotMeta = document.getElementById("lot-meta");
             if (lotMeta) lotMeta.textContent = `${player.team} • #${player.num}`;
             const lotBid = document.getElementById("lot-bid");
-            if (lotBid) lotBid.textContent = `$${state.currentBid}M`;
+            if (lotBid) lotBid.textContent = isDraft ? `PICK #${(state.draftPickNo || 0) + 1}` : `$${state.currentBid}M`;
             const leader = state.managers.find(m => m.id === state.highBidderId);
             const lotLeader = document.getElementById("lot-leader");
-            if (lotLeader) lotLeader.textContent = leader ? `${leader.icon} ${leader.name}` : "Başlangıç";
+            if (lotLeader) lotLeader.textContent = isDraft ? "ON THE CLOCK" : (leader ? `${leader.icon} ${leader.name}` : "Başlangıç");
             const lotTimerText = document.getElementById("lot-timer-text");
             if (lotTimerText) lotTimerText.textContent = `${state.timerLeft} sn`;
             const pct = Math.max(0, Math.min(100, (state.timerLeft / (state.timerSec || 20)) * 100));
