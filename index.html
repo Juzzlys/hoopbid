@@ -96,13 +96,14 @@
                     <div class="text-[11px] text-slate-400">Müzayede • Taktik • 1v1 Online Oda & Sohbet</div>
                 </div>
             </div>
-            <nav class="flex flex-wrap items-center gap-1.5">
-                <button type="button" data-tab="lobby" onclick="switchTab('lobby')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950">Lobi</button>
-                <button type="button" data-tab="auction" onclick="switchTab('auction')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Müzayede</button>
-                <button type="button" data-tab="tactics" onclick="switchTab('tactics')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Taktik</button>
-                <button type="button" data-tab="rosters" onclick="switchTab('rosters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Kadrolar</button>
-                <button type="button" data-tab="league" onclick="switchTab('league')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">Canlı Lig</button>
-                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-amber-300 hover:bg-slate-700" title="Ses Efektleri">🔊</button>
+            <nav class="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-inner">
+                <button type="button" data-tab="lobby" onclick="switchTab('lobby')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 shadow">🏠 Lobi</button>
+                <button type="button" data-tab="auction" onclick="switchTab('auction')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">⚡ Arena</button>
+                <button type="button" data-tab="tactics" onclick="switchTab('tactics')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">🧠 Taktik</button>
+                <button type="button" data-tab="rosters" onclick="switchTab('rosters')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">👥 Kadro</button>
+                <button type="button" data-tab="league" onclick="switchTab('league')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">🏆 Lig</button>
+                <button type="button" data-tab="profile" onclick="switchTab('profile')" class="nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white">👤 Profil</button>
+                <button type="button" id="sound-toggle-btn" onclick="toggleSound()" class="ml-0.5 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800/80 text-amber-300 hover:bg-slate-700" title="Ses Efektleri">🔊</button>
             </nav>
         </div>
     </header>
@@ -262,6 +263,7 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span id="fc-draft-progress" class="px-3 py-1 rounded-full bg-slate-950 border border-slate-700 text-xs font-black text-emerald-400">0 / 12 Seçildi</span>
+                            <button type="button" onclick="saveCurrentDraft()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">💾 Kaydet</button>
                             <button type="button" onclick="closeAuctionAndReturn()" class="px-3 py-1.5 rounded-xl bg-rose-500/80 hover:bg-rose-500 text-white font-bold text-xs">Draft'ı Kapat</button>
                         </div>
                     </div>
@@ -345,6 +347,45 @@
                     <button type="button" onclick="simulateLeagueRound()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs">Haftayı Simüle Et</button>
                 </div>
                 <div id="league-standings" class="space-y-2 text-sm"></div>
+            </section>
+
+            <!-- PROFİL & KAYITLI DRAFTLAR -->
+            <section id="tab-profile" class="tab-section hidden ui-3d-panel rounded-2xl bg-slate-900/90 backdrop-blur border border-slate-800 p-5 space-y-5">
+                <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+                    <div class="flex items-center gap-3.5">
+                        <div id="profile-avatar-icon" class="w-14 h-14 rounded-2xl bg-amber-400/20 border-2 border-amber-400 flex items-center justify-center text-3xl shadow-lg">🏀</div>
+                        <div>
+                            <h2 id="profile-coach-name" class="text-xl font-black text-white">Koç</h2>
+                            <div class="text-xs text-slate-400">NBA Draft Arena 2026 • Menajer Profili</div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input id="save-draft-name-input" type="text" maxlength="28" placeholder="Draft adı (opsiyonel)" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400 w-44">
+                        <button type="button" onclick="saveCurrentDraft()" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs shadow">💾 Mevcut Kadroyu Kaydet</button>
+                    </div>
+                </div>
+
+                <!-- Özet İstatistikler -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Toplam Draft</div>
+                        <div id="profile-stat-total" class="text-2xl font-black text-amber-400 mt-1">0</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Kayıtlı Kadro</div>
+                        <div id="profile-stat-saved" class="text-2xl font-black text-emerald-400 mt-1">0</div>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800">
+                        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">En Yüksek OVR</div>
+                        <div id="profile-stat-best-ovr" class="text-2xl font-black text-sky-400 mt-1">—</div>
+                    </div>
+                </div>
+
+                <!-- Kayıtlı Draft Listesi -->
+                <div class="space-y-3">
+                    <h3 class="text-sm font-extrabold text-white">Kayıtlı Draftların</h3>
+                    <div id="saved-drafts-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                </div>
             </section>
         </div>
 
@@ -465,7 +506,9 @@
             fcDraftStep: 0,
             fcDraftChoices: [],
             fcDraftSlots: { PG: null, SG: null, SF: null, PF: null, C: null, B1: null, B2: null, B3: null, B4: null, B5: null, B6: null, B7: null },
-            fcActiveSlotKey: "PG"
+            fcActiveSlotKey: "PG",
+            savedDrafts: [],
+            totalDraftsCount: 0
         };
 
         let audioCtx = null;
@@ -909,12 +952,13 @@
             document.querySelectorAll(".nav-btn").forEach(btn => {
                 const active = btn.dataset.tab === tabName;
                 btn.className = active
-                    ? "nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-400 text-slate-950"
-                    : "nav-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700";
+                    ? "nav-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-400 text-slate-950 shadow"
+                    : "nav-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-300 hover:bg-slate-800 hover:text-white";
             });
             if (tabName === "auction") renderAuctionUI();
             if (tabName === "rosters") renderAllRosters();
             if (tabName === "league") renderStandings();
+            if (tabName === "profile") renderProfilePage();
         }
 
         function renderIconPicker() {
@@ -1354,6 +1398,9 @@
             playDraftChime();
             showDraftBanner(me, p, 0, state.draftPickNo);
             const nextEmpty = Object.keys(FC_SLOT_META).find(k => !state.fcDraftSlots[k]);
+            if (!nextEmpty) {
+                state.totalDraftsCount = (state.totalDraftsCount || 0) + 1;
+            }
             dealFcDraftChoices(nextEmpty);
             renderAuctionUI();
         }
@@ -1449,10 +1496,48 @@
             }
         }
 
+        function resolveCurrentLot() {
+            if (state.roomCode && !state.isHost) return;
+            const player = state.deck[state.lotIdx];
+            if (player && state.highBidderId) {
+                const winner = state.managers.find(m => m.id === state.highBidderId);
+                if (winner && (winner.roster || []).length < 7) {
+                    const paid = Math.min(state.currentBid, winner.budget);
+                    winner.budget = Math.max(0, winner.budget - paid);
+                    winner.roster.push({ ...player, paid });
+                    state.draftPickNo = (state.draftPickNo || 0) + 1;
+                    playDraftChime();
+                    showDraftBanner(winner, player, paid, state.draftPickNo);
+                }
+            }
+            state.lotIdx += 1;
+            if (state.lotIdx >= state.deck.length) {
+                clearInterval(state.timerHandle);
+                clearInterval(state.aiHandle);
+                state.phase = "league";
+                showToast("Müzayede tamamlandı! Canlı Lige geçiliyor.");
+                switchTab("league");
+                return;
+            }
+            state.currentBid = getStartingBid(state.deck[state.lotIdx]);
+            state.highBidderId = null;
+            state.passedIds = [];
+            state.timerLeft = state.timerSec || 20;
+            renderAuctionUI();
+            broadcast({
+                type: "lot_sold",
+                deck: state.deck,
+                managers: state.managers,
+                lotIdx: state.lotIdx
+            });
+        }
+        window.resolveCurrentLot = resolveCurrentLot;
+
         function passLot() {
             if (state.roomCode && !state.isHost) return showToast("Sadece kurucu lotu atlayabilir.");
             resolveCurrentLot();
         }
+        window.passLot = passLot;
 
         function endAuction() {
             if (state.roomCode && !state.isHost) return showToast("Sadece kurucu müzayedeyi kapatabilir.");
@@ -1720,6 +1805,79 @@
             showToast("Hafta simüle edildi: " + scores[0].manager.name + " kazandı!");
         }
 
+        function saveCurrentDraft() {
+            ensureStateReady();
+            const me = state.managers.find(m => m.id === state.myId) || state.managers[0];
+            const roster = (me?.roster || []).filter(Boolean);
+            if (!roster.length) {
+                return showToast("Kaydedilecek oyuncu yok! Önce birkaç oyuncu seç.");
+            }
+            const nameInput = document.getElementById("save-draft-name-input");
+            const customTitle = (nameInput?.value || "").trim();
+            const avgOvr = Math.round(roster.reduce((s, p) => s + (p.ovr || 85), 0) / roster.length);
+            const draftItem = {
+                id: "draft-" + Date.now(),
+                title: customTitle || `${state.mode === "draft_2026" ? "3D Draft" : "Müzayede"} #${(state.savedDrafts.length || 0) + 1}`,
+                mode: state.mode,
+                avgOvr,
+                players: roster.map(p => ({ id: p.id, name: p.name, pos: p.pos, ovr: p.ovr || 85, team: p.team || "NBA", nbaId: p.nbaId || null, color: p.color || "#334155", num: p.num || 0 })),
+                savedAt: new Date().toLocaleDateString("tr-TR") + " " + new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
+            };
+            state.savedDrafts.unshift(draftItem);
+            if (nameInput) nameInput.value = "";
+            renderProfilePage();
+            showToast(`"${draftItem.title}" profiline kaydedildi!`);
+        }
+        window.saveCurrentDraft = saveCurrentDraft;
+
+        function deleteSavedDraft(draftId) {
+            state.savedDrafts = (state.savedDrafts || []).filter(d => d.id !== draftId);
+            renderProfilePage();
+            showToast("Kayıtlı draft silindi.");
+        }
+        window.deleteSavedDraft = deleteSavedDraft;
+
+        function renderProfilePage() {
+            const avatarEl = document.getElementById("profile-avatar-icon");
+            const nameEl = document.getElementById("profile-coach-name");
+            const totalEl = document.getElementById("profile-stat-total");
+            const savedEl = document.getElementById("profile-stat-saved");
+            const bestOvrEl = document.getElementById("profile-stat-best-ovr");
+            const listEl = document.getElementById("saved-drafts-list");
+
+            if (avatarEl) avatarEl.textContent = state.myIcon || "🏀";
+            if (nameEl) nameEl.textContent = getDisplayName();
+            const drafts = state.savedDrafts || [];
+            if (totalEl) totalEl.textContent = String(Math.max(state.totalDraftsCount || 0, drafts.length));
+            if (savedEl) savedEl.textContent = String(drafts.length);
+            const bestOvr = drafts.length ? Math.max(...drafts.map(d => d.avgOvr || 0)) : null;
+            if (bestOvrEl) bestOvrEl.textContent = bestOvr ? `${bestOvr}` : "—";
+
+            if (!listEl) return;
+            if (!drafts.length) {
+                listEl.innerHTML = '<div class="col-span-full p-6 rounded-2xl bg-slate-950/60 border border-dashed border-slate-700 text-center text-xs text-slate-400">Henüz kayıtlı bir draftın yok. Draft ekranında veya yukarıda <b>"Kaydet"</b> butonuna basarak kadrolarını burada saklayabilirsin.</div>';
+                return;
+            }
+            listEl.innerHTML = drafts.map(d => `
+                <div class="p-4 rounded-2xl bg-slate-950/85 border border-slate-800 space-y-3 hover:border-amber-400/50 transition-colors">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="text-sm font-black text-white">${d.title}</div>
+                            <div class="text-[10px] text-slate-400">${d.savedAt} • ${d.players.length} Oyuncu</div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-black">OVR ${d.avgOvr}</span>
+                            <button type="button" onclick="deleteSavedDraft('${d.id}')" class="px-2 py-0.5 rounded-lg bg-rose-500/20 hover:bg-rose-500 text-rose-300 hover:text-white text-[11px] font-bold" title="Sil">🗑️</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${d.players.slice(0, 6).map(p => `<span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-200">${p.pos} ${p.name}</span>`).join("")}
+                        ${d.players.length > 6 ? `<span class="px-2 py-0.5 rounded-md bg-amber-400/15 text-amber-300 text-[10px] font-bold">+${d.players.length - 6}</span>` : ""}
+                    </div>
+                </div>
+            `).join("");
+        }
+
         window.addEventListener("beforeunload", e => {
             if (state.roomCode || state.phase === "auction") {
                 if (state.isHost) { try { broadcast({ type: "room_closed" }); } catch (err) {} }
@@ -1739,6 +1897,7 @@
         renderStandings();
         renderChatMessages();
         updateChatLimitUI();
+        renderProfilePage();
         fetchAllNbaPlayers();
     </script>
 </body>
